@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { formatTodayIso } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
 import { getGateBoard } from "@/lib/store";
 import { TripRegistrationClient } from "./TripRegistrationClient";
@@ -27,7 +28,15 @@ async function RombonganLoader({
     notFound();
   }
 
-  return <TripRegistrationClient key={board.gate.id} initialBoard={board} />;
+  const todayIso = formatTodayIso();
+
+  return (
+    <TripRegistrationClient
+      key={board.gate.id}
+      initialBoard={board}
+      todayIso={todayIso}
+    />
+  );
 }
 
 export default function RombonganGatePage(

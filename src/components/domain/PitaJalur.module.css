@@ -84,6 +84,28 @@
   margin-top: 6px;
 }
 
+.axisStacked {
+  height: 36px;
+}
+
+.axisStacked .tick {
+  line-height: 1.3;
+  text-align: center;
+}
+
+.axisStacked .tickFirst {
+  text-align: left;
+}
+
+.axisStacked .tickLast {
+  text-align: right;
+}
+
+.axisStacked .tickKm {
+  display: block;
+  font-size: var(--text-micro);
+}
+
 .tick {
   position: absolute;
   top: 0;
@@ -119,6 +141,11 @@
   margin-top: 10px;
   font-size: var(--text-label);
   color: var(--ink-2);
+}
+
+.legendCompact {
+  font-size: var(--text-micro);
+  gap: 4px var(--space-3);
 }
 
 .legendItem {

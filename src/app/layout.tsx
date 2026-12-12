@@ -50,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="id"
+      data-scroll-behavior="smooth"
       className={`${archivoNarrow.variable} ${archivo.variable} ${ibmPlexMono.variable}`}
     >
       <body>

@@ -21,6 +21,24 @@
   --primary-tint: #eef6f5;
   --primary-ink: #0b4548;
 
+  /* Focus Stage (Dark JagaJalur Green — Kartu Rombongan) */
+  --stage-bg-hi: #14625f;
+  --stage-bg-mid: #0c4547;
+  --stage-bg-deep: #072c2e;
+  --stage-offline-bg: #041e1f;
+  --stage-border: rgba(255, 255, 255, 0.16);
+  --stage-ink: #e6f0ee;
+  --stage-ink-2: #a9c2bd;
+  --stage-btn-bg: rgba(255, 255, 255, 0.08);
+  --stage-btn-hover: rgba(255, 255, 255, 0.16);
+
+  /* Ticket/Pass Card Tokens */
+  --pass-max: 340px;
+  --pass-top-1: #13807f;
+  --pass-top-2: #0f6b70;
+  --pass-top-3: #0a4a4d;
+  --pass-cut: #cbd5d0;
+
   /* Map & Trail */
   --trail: #2f6688;
   --map-bg: #e7ede9;

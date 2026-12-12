@@ -7,12 +7,16 @@ export interface PitaJalurProps {
   strip: StripComputation;
   showNote?: boolean;
   spacing?: "default" | "compact";
+  compactLegend?: boolean;
+  stackedTicks?: boolean;
 }
 
 export function PitaJalur({
   strip,
   showNote = true,
   spacing = "default",
+  compactLegend = false,
+  stackedTicks = false,
 }: PitaJalurProps) {
   const hasOpen = strip.openKm !== null;
   const hasZone = strip.zoneStartKm !== null && strip.zoneEndKm !== null;
@@ -63,7 +67,11 @@ export function PitaJalur({
           ))}
         </div>
 
-        <div className={styles.axis}>
+        <div
+          className={[styles.axis, stackedTicks ? styles.axisStacked : ""]
+            .filter(Boolean)
+            .join(" ")}
+        >
           {strip.ticks.map((tick) => (
             <span
               key={tick.id}
@@ -82,7 +90,15 @@ export function PitaJalur({
           ))}
         </div>
 
-        <div className={styles.legend} aria-hidden="true">
+        <div
+          className={[
+            styles.legend,
+            compactLegend ? styles.legendCompact : "",
+          ]
+            .filter(Boolean)
+            .join(" ")}
+          aria-hidden="true"
+        >
           <span className={styles.legendItem}>
             <i className={styles.swatchOpen} />
             Dibuka
@@ -95,7 +111,9 @@ export function PitaJalur({
             <i className={styles.swatchEnd} />
             Batas dibuka
           </span>
-          <span className={styles.scaleHint}>km dari gerbang</span>
+          {!compactLegend ? (
+            <span className={styles.scaleHint}>km dari gerbang</span>
+          ) : null}
         </div>
       </div>
 

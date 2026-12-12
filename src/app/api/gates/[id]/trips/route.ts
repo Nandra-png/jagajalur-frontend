@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
-import { registerTrip } from "@/lib/store";
+import { registerTrip, toKartuData } from "@/lib/store";
 
 const tripSchema = z.object({
   booking_code: z
@@ -81,6 +81,7 @@ export async function POST(
     {
       trip: result.trip,
       card: result.card,
+      kartu: toKartuData(result.card),
     },
     { status: 201, headers: { "Cache-Control": "no-store" } }
   );

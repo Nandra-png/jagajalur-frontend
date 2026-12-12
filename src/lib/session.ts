@@ -1,4 +1,5 @@
 import crypto from "node:crypto";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 export const SESSION_COOKIE_NAME = "jj_session";
@@ -76,6 +77,7 @@ export function verifySessionToken(token: string | undefined): SessionUser | nul
 }
 
 export async function getSessionUser(): Promise<SessionUser | null> {
+  await io();
   const store = await cookies();
   const token = store.get(SESSION_COOKIE_NAME)?.value;
   return verifySessionToken(token);

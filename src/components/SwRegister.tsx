@@ -8,9 +8,14 @@ export function SwRegister() {
     if (!("serviceWorker" in navigator)) return;
 
     const register = () => {
-      navigator.serviceWorker.register("/sw.js", { scope: "/" }).catch(() => {
-        // Non-fatal in unsupported contexts (e.g. private window)
-      });
+      navigator.serviceWorker
+        .register("/sw.js", { scope: "/", updateViaCache: "none" })
+        .then((reg) => {
+          void reg.update();
+        })
+        .catch(() => {
+          // Non-fatal in unsupported contexts (e.g. private window)
+        });
     };
 
     if (document.readyState === "complete") {

@@ -1,9 +1,11 @@
 /* JagaJalur handwritten Service Worker (PRD §3 & §8)
  * Caches /k/* card shell, static JS/CSS/fonts, and manifest so Kartu Rombongan
  * remains readable offline (including airplane mode after closing browser).
+ * Uses network-first with cache fallback so updates (including dev CSS/JS)
+ * apply immediately while online and work reliably when offline.
  */
 
-const CACHE_VERSION = "jagajalur-v1";
+const CACHE_VERSION = "jagajalur-v2";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
@@ -53,23 +55,22 @@ self.addEventListener("fetch", (event) => {
   // Never cache API responses in SW (card data is stored in IndexedDB with explicit timestamps)
   if (url.pathname.startsWith("/api/")) return;
 
-  // Cache-first for immutable Next.js static assets & fonts
+  // Network-first with cache fallback for Next.js static assets & icons
   if (
     url.pathname.startsWith("/_next/static/") ||
     url.pathname === "/icon.svg" ||
     url.pathname === "/manifest.webmanifest"
   ) {
     event.respondWith(
-      caches.match(request).then((cached) => {
-        if (cached) return cached;
-        return fetch(request).then((response) => {
+      fetch(request)
+        .then((response) => {
           if (response.ok) {
             const copy = response.clone();
             caches.open(STATIC_CACHE).then((cache) => cache.put(request, copy));
           }
           return response;
-        });
-      })
+        })
+        .catch(() => caches.match(request))
     );
     return;
   }

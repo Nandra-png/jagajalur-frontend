@@ -13,9 +13,9 @@ import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
 import { Hover3D } from "@/components/ui/Hover3D";
 import { Toast } from "@/components/ui/Toast";
-import { formatTodayIso } from "@/lib/format";
-import { saveCardOffline } from "@/lib/offline-cards";
+import { saveCard } from "@/lib/kartu-idb";
 import type { GateBoardResponse, TripCardPayload } from "@/lib/types";
+import type { KartuData } from "@/components/kartu/types";
 import styles from "./TripRegistration.module.css";
 
 interface FieldErrors {
@@ -30,17 +30,18 @@ interface FieldErrors {
 
 export function TripRegistrationClient({
   initialBoard,
+  todayIso,
 }: {
   initialBoard: GateBoardResponse;
+  todayIso: string;
 }) {
   const router = useRouter();
   const [board, setBoard] = useState<GateBoardResponse>(initialBoard);
-  const today = formatTodayIso();
 
   const [bookingCode, setBookingCode] = useState("");
   const [size, setSize] = useState("");
-  const [startDate, setStartDate] = useState(today);
-  const [endDate, setEndDate] = useState(today);
+  const [startDate, setStartDate] = useState(todayIso);
+  const [endDate, setEndDate] = useState(todayIso);
   const [phone, setPhone] = useState("");
   const [consent, setConsent] = useState(false);
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -174,7 +175,10 @@ export function TripRegistrationClient({
         return;
       }
 
-      const data = (await res.json()) as { card: TripCardPayload };
+      const data = (await res.json()) as {
+        card: TripCardPayload;
+        kartu?: KartuData;
+      };
       const origin =
         typeof window !== "undefined"
           ? window.location.origin
@@ -187,7 +191,9 @@ export function TripRegistrationClient({
       }).catch(() => "");
       setQrSvg(svg);
       setCreatedCard(data.card);
-      void saveCardOffline(data.card);
+      if (data.kartu) {
+        void saveCard(data.kartu);
+      }
       setBookingCode("");
       setSize("");
       setPhone("");
@@ -357,7 +363,7 @@ export function TripRegistrationClient({
               <Card tone="accent" className="print-card">
                 <h2>Pindai untuk menyimpan kartu</h2>
                 <div className={styles.qrRow}>
-                  <Hover3D className={styles.qrHover}>
+                  <Hover3D touchInteractive className={styles.qrHover}>
                     <div
                       className={styles.qrBox}
                       role="img"

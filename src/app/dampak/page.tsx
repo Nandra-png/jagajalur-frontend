@@ -28,7 +28,7 @@ async function DampakLoader() {
       </div>
 
       <section className={styles.kpis} aria-label="Ringkasan angka dampak">
-        <Hover3D intensity="soft">
+        <Hover3D intensity="soft" touchInteractive>
           <div className={styles.kpiCard}>
             <span className={styles.kpiNum}>
               {impact.kpis.gatesChecked}/{impact.kpis.gatesTotal}
@@ -39,7 +39,7 @@ async function DampakLoader() {
           </div>
         </Hover3D>
 
-        <Hover3D intensity="soft">
+        <Hover3D intensity="soft" touchInteractive>
           <div className={styles.kpiCard}>
             <span className={styles.kpiNum}>
               {impact.kpis.activeTripsSms}/{impact.kpis.activeTripsTotal}
@@ -50,7 +50,7 @@ async function DampakLoader() {
           </div>
         </Hover3D>
 
-        <Hover3D intensity="soft">
+        <Hover3D intensity="soft" touchInteractive>
           <div className={styles.kpiCard}>
             <span className={styles.kpiNum}>{impact.kpis.ackMinutesLabel}</span>
             <span className={styles.kpiDesc}>

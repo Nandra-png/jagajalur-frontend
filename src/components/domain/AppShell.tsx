@@ -20,6 +20,8 @@ export interface AppShellProps {
   activeAlert?: EmergencyAlert | null;
   authenticated?: boolean;
   hideNavigation?: boolean;
+  surface?: "default" | "kartu";
+  bareMain?: boolean;
 }
 
 function BrandMark() {
@@ -84,7 +86,7 @@ function getNavItems(
   ];
 }
 
-function TopNavLinks({
+function SidebarNavLinks({
   activeGateId,
   hasAlertBadge,
 }: {
@@ -95,7 +97,7 @@ function TopNavLinks({
   const navItems = getNavItems(pathname, activeGateId, hasAlertBadge);
 
   return (
-    <nav className={styles.topNav} aria-label="Rute aplikasi">
+    <nav className={styles.sideNav} aria-label="Rute aplikasi">
       {navItems.map((item) => {
         const Icon = item.icon;
         return (
@@ -111,7 +113,7 @@ function TopNavLinks({
             <span>{item.label}</span>
             {item.hasBadge ? (
               <span
-                className={styles.dotBadge}
+                className={`${styles.dotBadge} ${styles.sideBadge}`}
                 aria-label="ada pesan darurat"
               />
             ) : null}
@@ -163,7 +165,13 @@ function BottomNavLinks({
   );
 }
 
-function HeaderAuthAction({ authenticated }: { authenticated: boolean }) {
+function AuthAction({
+  authenticated,
+  fullWidth = false,
+}: {
+  authenticated: boolean;
+  fullWidth?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const [loggingOut, setLoggingOut] = useState(false);
@@ -179,13 +187,17 @@ function HeaderAuthAction({ authenticated }: { authenticated: boolean }) {
     }
   }
 
+  const cls = [styles.authAction, fullWidth ? styles.authFull : ""]
+    .filter(Boolean)
+    .join(" ");
+
   if (authenticated) {
     return (
       <button
         type="button"
         onClick={handleLogout}
         disabled={loggingOut}
-        className={styles.authAction}
+        className={cls}
       >
         <LogOut size={16} strokeWidth={2} aria-hidden="true" />
         <span>{loggingOut ? "Keluar…" : "Keluar"}</span>
@@ -196,7 +208,7 @@ function HeaderAuthAction({ authenticated }: { authenticated: boolean }) {
   if (pathname.startsWith("/masuk")) return null;
 
   return (
-    <Link href="/masuk" className={styles.authAction}>
+    <Link href="/masuk" className={cls}>
       <LogIn size={16} strokeWidth={2} aria-hidden="true" />
       <span>Masuk</span>
     </Link>
@@ -209,65 +221,105 @@ export function AppShell({
   activeAlert = null,
   authenticated = false,
   hideNavigation = false,
+  surface = "default",
+  bareMain = false,
 }: AppShellProps) {
   const hasAlertBadge = Boolean(activeAlert && !activeAlert.acked);
 
   return (
-    <div className={styles.shell}>
-      <header className={`${styles.topBar} no-print`}>
-        <Link href={`/papan/${activeGateId}`} className={styles.brand}>
-          <BrandMark />
-          <span className={styles.brandName}>JagaJalur</span>
-        </Link>
+    <div
+      className={[
+        styles.shell,
+        !hideNavigation ? styles.shellWithSidebar : "",
+        surface === "kartu" ? styles.shellKartu : "",
+      ]
+        .filter(Boolean)
+        .join(" ")}
+    >
+      {!hideNavigation ? (
+        <aside className={`${styles.sidebar} no-print`} aria-label="Navigasi samping">
+          <Link href={`/papan/${activeGateId}`} className={styles.sideBrand}>
+            <BrandMark />
+            <span className={styles.brandName}>JagaJalur</span>
+          </Link>
+
+          <Suspense
+            fallback={<nav className={styles.sideNav} aria-label="Rute aplikasi" />}
+          >
+            <SidebarNavLinks
+              activeGateId={activeGateId}
+              hasAlertBadge={hasAlertBadge}
+            />
+          </Suspense>
+
+          <div className={styles.sideFoot}>
+            <Suspense fallback={null}>
+              <AuthAction authenticated={authenticated} fullWidth />
+            </Suspense>
+          </div>
+        </aside>
+      ) : null}
+
+      <div className={styles.contentCol}>
+        <header className={`${styles.topBar} no-print`}>
+          <Link href={`/papan/${activeGateId}`} className={styles.brand}>
+            <BrandMark />
+            <span className={styles.brandName}>JagaJalur</span>
+          </Link>
+
+          <Suspense fallback={null}>
+            <AuthAction authenticated={authenticated} />
+          </Suspense>
+        </header>
+
+        {activeAlert && !activeAlert.acked ? (
+          <div className={`${styles.emergencyBanner} no-print`} role="alert">
+            <p className={styles.emergencyText}>
+              <span className={styles.emergencyTag}>
+                {activeAlert.isSimulated ? "SIMULASI · " : ""}bukan kanal
+                peringatan resmi PVMBG
+              </span>
+              <strong>
+                Rekomendasi {activeAlert.volcanoShort} berubah{" "}
+                {activeAlert.sentAtWib} WIB.
+              </strong>{" "}
+              Keputusan sebelumnya gugur. {activeAlert.shortSummary}
+            </p>
+            <Link
+              href={`/a/${activeAlert.code}`}
+              className={styles.emergencyAction}
+            >
+              Buka pesan
+            </Link>
+          </div>
+        ) : null}
+
+        {bareMain ? (
+          <div id="main-content" className={styles.bareMain}>
+            {children}
+          </div>
+        ) : (
+          <main id="main-content" className={styles.main}>
+            {children}
+          </main>
+        )}
 
         {!hideNavigation ? (
-          <Suspense fallback={<nav className={styles.topNav} aria-label="Rute aplikasi" />}>
-            <TopNavLinks
+          <Suspense
+            fallback={
+              <nav
+                className={`${styles.bottomNav} no-print`}
+                aria-label="Rute aplikasi"
+              />
+            }
+          >
+            <BottomNavLinks
               activeGateId={activeGateId}
               hasAlertBadge={hasAlertBadge}
             />
           </Suspense>
         ) : null}
-
-        <Suspense fallback={null}>
-          <HeaderAuthAction authenticated={authenticated} />
-        </Suspense>
-      </header>
-
-      {activeAlert && !activeAlert.acked ? (
-        <div className={`${styles.emergencyBanner} no-print`} role="alert">
-          <p className={styles.emergencyText}>
-            <span className={styles.emergencyTag}>
-              {activeAlert.isSimulated ? "SIMULASI · " : ""}bukan kanal
-              peringatan resmi PVMBG
-            </span>
-            <strong>
-              Rekomendasi {activeAlert.volcanoShort} berubah{" "}
-              {activeAlert.sentAtWib} WIB.
-            </strong>{" "}
-            Keputusan sebelumnya gugur. {activeAlert.shortSummary}
-          </p>
-          <Link
-            href={`/a/${activeAlert.code}`}
-            className={styles.emergencyAction}
-          >
-            Buka pesan
-          </Link>
-        </div>
-      ) : null}
-
-      <main id="main-content" className={styles.main}>
-        {children}
-      </main>
-
-      {!hideNavigation ? (
-        <Suspense fallback={<nav className={`${styles.bottomNav} no-print`} aria-label="Rute aplikasi" />}>
-          <BottomNavLinks
-            activeGateId={activeGateId}
-            hasAlertBadge={hasAlertBadge}
-          />
-        </Suspense>
-      ) : null}
+      </div>
     </div>
   );
 }

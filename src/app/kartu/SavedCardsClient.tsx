@@ -5,32 +5,36 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/domain/AppShell";
+import { jamWIB } from "@/components/kartu/format";
+import type { KartuData } from "@/components/kartu/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
-import { listSavedCardsOffline } from "@/lib/offline-cards";
-import type { TripCardPayload } from "@/lib/types";
+import { listSavedCards } from "@/lib/kartu-idb";
 import styles from "./SavedCards.module.css";
+
+export interface SampleCardItem {
+  code: string;
+  bookingCode: string;
+  gateName: string;
+  volcanoName: string;
+  decisionText: string;
+}
 
 export function SavedCardsClient({
   sampleCards,
   authenticated,
 }: {
-  sampleCards: Array<{
-    code: string;
-    bookingCode: string;
-    gateName: string;
-    decisionText: string;
-  }>;
+  sampleCards: SampleCardItem[];
   authenticated: boolean;
 }) {
   const router = useRouter();
-  const [savedCards, setSavedCards] = useState<TripCardPayload[]>([]);
+  const [savedCards, setSavedCards] = useState<KartuData[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [error, setError] = useState("");
 
   useEffect(() => {
-    void listSavedCardsOffline().then(setSavedCards);
+    void listSavedCards().then(setSavedCards);
   }, []);
 
   function handleOpen(e: FormEvent<HTMLFormElement>) {
@@ -49,9 +53,9 @@ export function SavedCardsClient({
         <Card density="spacious">
           <h1>Kartu Rombongan</h1>
           <p className="muted" style={{ marginTop: 4 }}>
-            Buka kartu dengan kode 10 karakter dari QR gerbang. Kartu yang sudah
-            pernah dibuka tersimpan di perangkat agar tetap terbaca tanpa
-            sinyal.
+            Pilih kartu di bawah atau masukkan kode 10 karakter dari QR gerbang.
+            Kartu yang sudah pernah dibuka tersimpan di perangkat agar tetap
+            terbaca tanpa sinyal.
           </p>
 
           <form className={styles.lookupForm} onSubmit={handleOpen} noValidate>
@@ -88,14 +92,17 @@ export function SavedCardsClient({
                 >
                   <div className={styles.itemLeft}>
                     <span className={styles.itemTitle}>
-                      {c.bookingCode} · {c.gateName}
+                      {c.tripCode} · {c.volcano} ({c.gateName})
                     </span>
                     <span className="text-small muted">
-                      {c.decisionText} · data per {c.dataTimeWib} WIB
+                      {c.decisionText} · data per {jamWIB(c.dataAt)} WIB
                     </span>
                   </div>
-                  <span className={styles.itemCode} translate="no">
-                    {c.code}
+                  <span className={styles.itemRight}>
+                    <span className={styles.itemCode} translate="no">
+                      {c.code}
+                    </span>
+                    <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
                   </span>
                 </Link>
               ))}
@@ -104,19 +111,17 @@ export function SavedCardsClient({
         ) : null}
 
         <Card>
-          <h2>Kartu uji aktif</h2>
+          <h2>Pilih kartu uji aktif</h2>
           <div className={styles.list}>
             {sampleCards.map((c) => (
               <Link key={c.code} href={`/k/${c.code}`} className={styles.item}>
                 <div className={styles.itemLeft}>
                   <span className={styles.itemTitle}>
-                    {c.bookingCode} · {c.gateName}
+                    {c.bookingCode} · {c.volcanoName} ({c.gateName})
                   </span>
                   <span className="text-small muted">{c.decisionText}</span>
                 </div>
-                <span
-                  style={{ display: "inline-flex", alignItems: "center", gap: 4 }}
-                >
+                <span className={styles.itemRight}>
                   <span className={styles.itemCode} translate="no">
                     {c.code}
                   </span>

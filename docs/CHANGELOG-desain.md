@@ -44,3 +44,21 @@ Ganti berkas lama dengan yang ada di paket ini: PRD.md, docs/DESIGN.md, docs/pro
 ## 8. Catatan dari uji tampilan build kalian
 - Kartu Rombongan: "data per" harus waktu data yang dibekukan saat kartu dibuat, bukan waktu data terbaru server.
 - Format tanggal untuk pendaki: "12 Des 2026" (`Intl.DateTimeFormat('id-ID')`), bukan "2026-12-12".
+
+## 9. Halaman Kartu Rombongan: fokus ke kartu
+- Latar halaman `/k/[kode]` hijau gelap (gradasi radial #14625F → #0C4547 → #072C2E). Kartu putih dengan bayangan dalam; tanpa bingkai ink.
+- Teks di luar kartu terang (#E6F0EE, atribusi #A9C2BD); sakelar mode pesawat transparan putih 8%. Teks di dalam kartu tetap ink.
+- Animasi: kartu masuk sekali (naik + memudar 0,7 s). Lalu miring mengikuti jari/kursor via Pointer Events (pointerdown/move → rotateX/Y maks 7°, kilau di titik sentuh; pointerup/leave/cancel → datar). Pakai requestAnimationFrame untuk membatasi pembaruan.
+- `touch-action: pan-y` agar halaman tetap bisa digulir; `user-select: none` di kartu.
+- Efek 8 area (`jj-3d`) tidak lagi dipakai di Kartu Rombongan (tetap untuk QR dan angka Dampak di desktop).
+- `prefers-reduced-motion`: tanpa animasi masuk dan tanpa miring.
+
+## 10. Kartu Rombongan bergaya tiket (ganti tampilan kartu sebelumnya)
+- Lebar maks 340 px, sudut 20 px, bayangan dalam di atas latar hijau gelap.
+- Kepala: gradasi teal #13807F → #0F6B70 → #0A4A4D dengan 5 garis kontur putih 14% (dekorasi, aria-hidden); "Kartu Rombongan" + kode kartu (mono, kapsul transparan); nama gerbang kecil + nama gunung besar (Archivo Narrow 24 px); chip status putih berisi titik level + label resmi.
+- Badan: label "Keputusan gerbang", keputusan 28 px; km titik batas sebagai chip mono teal muda; pita jalur ringkas (legenda tanpa "km dari gerbang").
+- Garis sobek: border putus-putus 2 px dengan dua lekukan bulat 22 px di kiri-kanan (warna latar halaman).
+- Kisi 2 kolom (`<dl>`): Rombongan, Jumlah orang, Data per (waktu beku kartu), Kontak darurat.
+- Rekomendasi resmi di `<details>` (tertutup, judul + nomor VAR); teks utuh tetap ada di kartu offline.
+- Kaki: "SHA-256" + sidik terpotong satu baris (mono 12 px).
+- Efek miring tetap mengikuti jari/kursor (§9).

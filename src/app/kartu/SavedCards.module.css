@@ -4,7 +4,7 @@
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: var(--space-4);
 }
 
 .lookupForm {
@@ -30,7 +30,7 @@
   justify-content: space-between;
   align-items: center;
   gap: var(--space-3);
-  padding: 12px 0;
+  padding: var(--space-3) 0;
   border-top: 1px solid var(--hairline-2);
   text-decoration: none;
   color: var(--ink);
@@ -55,6 +55,13 @@
 .itemTitle {
   font-weight: 600;
   font-size: var(--text-ui);
+}
+
+.itemRight {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
 }
 
 .itemCode {

@@ -6,6 +6,7 @@ import {
   Map as MapLibreMap,
   Marker,
   NavigationControl,
+  setWorkerUrl,
   type StyleSpecification,
 } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -250,6 +251,8 @@ export function TrailMap(props: TrailMapProps) {
     const markers: Marker[] = [];
 
     try {
+      setWorkerUrl("/maplibre-gl-worker.js");
+
       const style: StyleSpecification = {
         version: 8,
         sources: {

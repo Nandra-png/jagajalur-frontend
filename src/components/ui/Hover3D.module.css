@@ -3,9 +3,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-template-rows: repeat(3, minmax(0, 1fr));
   perspective: 900px;
+  touch-action: pan-y;
   --rx: 0deg;
   --ry: 0deg;
   --jj-so: 0;
+  --sc: 1;
   --k: 1;
   transition: filter 450ms ease-out;
 }
@@ -17,9 +19,19 @@
 .wrap > :first-child {
   grid-area: 1 / 1 / 4 / 4;
   position: relative;
+  transform-style: preserve-3d;
+  will-change: transform;
   transform: rotateX(calc(var(--rx) * var(--k)))
-    rotateY(calc(var(--ry) * var(--k))) scale(var(--sc, 1));
+    rotateY(calc(var(--ry) * var(--k))) scale(var(--sc));
   transition: transform 500ms cubic-bezier(0.2, 0.75, 0.25, 1);
+}
+
+.wrap[data-touch-active="true"] > :first-child {
+  transition: transform 110ms var(--ease-out);
+}
+
+.wrap[data-touch-active="true"] {
+  filter: drop-shadow(0 18px 24px rgba(3, 18, 20, 0.34));
 }
 
 .wrap > :first-child::after {
@@ -30,15 +42,19 @@
   pointer-events: none;
   background: radial-gradient(
     circle at var(--jj-sx) var(--jj-sy),
-    rgba(255, 255, 255, 0.7),
+    rgba(255, 255, 255, 0.68),
     rgba(255, 255, 255, 0) 58%
   );
   mix-blend-mode: soft-light;
   opacity: var(--jj-so);
   transition:
-    opacity 350ms ease-out,
-    --jj-sx 500ms ease-out,
-    --jj-sy 500ms ease-out;
+    opacity 320ms ease-out,
+    --jj-sx 450ms ease-out,
+    --jj-sy 450ms ease-out;
+}
+
+.wrap[data-touch-active="true"] > :first-child::after {
+  transition: opacity 140ms ease-out;
 }
 
 .wrap > :not(:first-child) {
@@ -71,71 +87,87 @@
   grid-area: 3 / 3;
 }
 
-.wrap:hover {
-  --sc: 1.02;
-  --jj-so: 1;
-  filter: drop-shadow(0 18px 22px rgba(28, 42, 51, 0.16));
+@media (hover: hover) {
+  .wrap:hover {
+    --sc: 1.02;
+    --jj-so: 1;
+    filter: drop-shadow(0 18px 22px rgba(28, 42, 51, 0.22));
+  }
+
+  .wrap:has(> :nth-child(2):hover) {
+    --rx: 7deg;
+    --ry: -7deg;
+    --jj-sx: 12%;
+    --jj-sy: 12%;
+  }
+  .wrap:has(> :nth-child(3):hover) {
+    --rx: 8deg;
+    --ry: 0deg;
+    --jj-sx: 50%;
+    --jj-sy: 8%;
+  }
+  .wrap:has(> :nth-child(4):hover) {
+    --rx: 7deg;
+    --ry: 7deg;
+    --jj-sx: 88%;
+    --jj-sy: 12%;
+  }
+  .wrap:has(> :nth-child(5):hover) {
+    --rx: 0deg;
+    --ry: -8deg;
+    --jj-sx: 8%;
+    --jj-sy: 50%;
+  }
+  .wrap:has(> :nth-child(6):hover) {
+    --rx: 0deg;
+    --ry: 8deg;
+    --jj-sx: 92%;
+    --jj-sy: 50%;
+  }
+  .wrap:has(> :nth-child(7):hover) {
+    --rx: -7deg;
+    --ry: -7deg;
+    --jj-sx: 12%;
+    --jj-sy: 88%;
+  }
+  .wrap:has(> :nth-child(8):hover) {
+    --rx: -8deg;
+    --ry: 0deg;
+    --jj-sx: 50%;
+    --jj-sy: 92%;
+  }
+  .wrap:has(> :nth-child(9):hover) {
+    --rx: -7deg;
+    --ry: 7deg;
+    --jj-sx: 88%;
+    --jj-sy: 88%;
+  }
 }
 
-.wrap:has(> :nth-child(2):hover) {
-  --rx: 7deg;
-  --ry: -7deg;
-  --jj-sx: 12%;
-  --jj-sy: 12%;
-}
-.wrap:has(> :nth-child(3):hover) {
-  --rx: 8deg;
-  --ry: 0deg;
-  --jj-sx: 50%;
-  --jj-sy: 8%;
-}
-.wrap:has(> :nth-child(4):hover) {
-  --rx: 7deg;
-  --ry: 7deg;
-  --jj-sx: 88%;
-  --jj-sy: 12%;
-}
-.wrap:has(> :nth-child(5):hover) {
-  --rx: 0deg;
-  --ry: -8deg;
-  --jj-sx: 8%;
-  --jj-sy: 50%;
-}
-.wrap:has(> :nth-child(6):hover) {
-  --rx: 0deg;
-  --ry: 8deg;
-  --jj-sx: 92%;
-  --jj-sy: 50%;
-}
-.wrap:has(> :nth-child(7):hover) {
-  --rx: -7deg;
-  --ry: -7deg;
-  --jj-sx: 12%;
-  --jj-sy: 88%;
-}
-.wrap:has(> :nth-child(8):hover) {
-  --rx: -8deg;
-  --ry: 0deg;
-  --jj-sx: 50%;
-  --jj-sy: 92%;
-}
-.wrap:has(> :nth-child(9):hover) {
-  --rx: -7deg;
-  --ry: 7deg;
-  --jj-sx: 88%;
-  --jj-sy: 88%;
+/* On touch devices, hide the 8 desktop hover cells so pointer/touch tilts smoothly */
+@media (hover: none) {
+  .wrap > :not(:first-child) {
+    display: none;
+  }
 }
 
-@media (hover: none), (prefers-reduced-motion: reduce), print {
+@media (prefers-reduced-motion: reduce), print {
   .wrap > :not(:first-child) {
     display: none;
   }
 
   .wrap > :first-child {
-    transform: none;
+    transform: none !important;
+    transition: none !important;
   }
 
-  .wrap:hover {
-    filter: none;
+  .wrap > :first-child::after {
+    opacity: 0 !important;
+  }
+
+  .wrap,
+  .wrap:hover,
+  .wrap[data-touch-active="true"] {
+    filter: none !important;
   }
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getClientIp, problemJson } from "@/lib/http";
 import { checkRateLimit } from "@/lib/session";
-import { getCardByCode } from "@/lib/store";
+import { getKartuApiByCode } from "@/lib/store";
 
 const CARD_CODE_REGEX = /^[A-Za-z0-9]{10}$/;
 
@@ -33,7 +33,7 @@ export async function GET(
   const url = new URL(request.url);
   const refresh = url.searchParams.get("refresh") === "1";
 
-  const data = getCardByCode(kode, refresh);
+  const data = getKartuApiByCode(kode, refresh);
   if (!data) {
     return problemJson(
       404,

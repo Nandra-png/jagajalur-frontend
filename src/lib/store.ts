@@ -1,3 +1,4 @@
+import type { KartuData } from "@/components/kartu/types";
 import {
   encryptPhone,
   generateCode,
@@ -164,7 +165,7 @@ function buildInitialState(): StoreState {
       gateName: "Gerbang uji Ranupani",
       gateShort: "Gerbang Ranupani",
       province: "Jawa Timur",
-      emergencyContact: "Posko Uji Ranupani · 0334-000-001 (nomor uji)",
+      emergencyContact: "0334-000-001 (uji)",
       level: 3,
       hasTrail: true,
       isSample: false,
@@ -219,7 +220,7 @@ function buildInitialState(): StoreState {
       gateName: "Gerbang uji Marapi",
       gateShort: "Gerbang Marapi",
       province: "Sumatera Barat",
-      emergencyContact: "Posko Uji Marapi · 0752-000-002 (nomor uji)",
+      emergencyContact: "0752-000-002 (uji)",
       level: 2,
       hasTrail: true,
       isSample: false,
@@ -257,7 +258,7 @@ function buildInitialState(): StoreState {
       gateName: "Gerbang uji Agung",
       gateShort: "Gerbang Agung",
       province: "Bali",
-      emergencyContact: "Posko Uji Agung · 0363-000-003 (nomor uji)",
+      emergencyContact: "0363-000-003 (uji)",
       level: 1,
       hasTrail: true,
       isSample: false,
@@ -298,7 +299,7 @@ function buildInitialState(): StoreState {
       gateName: `Gerbang uji ${gateLabel}`,
       gateShort: `Gerbang ${gateLabel}`,
       province,
-      emergencyContact: `Posko Uji ${gateLabel} (nomor uji)`,
+      emergencyContact: "[dari pengelola]",
       level,
       hasTrail: false,
       isSample: true,
@@ -1162,6 +1163,77 @@ export function getCardByCode(
       ? formatDecisionText(currentDecision, gate.pois)
       : null,
     latest_var_number: zone.varNumber,
+  };
+}
+
+export type KartuApiPayload = KartuData & {
+  newer_available: boolean;
+  newer_text?: string;
+  needs_check?: boolean;
+};
+
+function decisionTextWithoutKm(
+  decisionType: DecisionType,
+  decisionText: string
+): string {
+  if (decisionType !== "buka_sampai") return decisionText;
+  const match = /^(.*) \(km [\d,]+\)$/.exec(decisionText);
+  return match ? match[1] : decisionText;
+}
+
+function toFrozenIso(dateIso: string, timeWib: string): string {
+  const cleanTime = timeWib.replace(".", ":");
+  return `${dateIso}T${cleanTime}:00+07:00`;
+}
+
+export function toKartuData(card: TripCardPayload): KartuData {
+  const store = getStore();
+  const gate = store.gates[card.gateId];
+  const openUntilKm = card.strip.openKm;
+  const zone =
+    card.strip.zoneStartKm !== null && card.strip.zoneEndKm !== null
+      ? { fromKm: card.strip.zoneStartKm, toKm: card.strip.zoneEndKm }
+      : null;
+  const pois =
+    card.strip.ticks.length > 0
+      ? card.strip.ticks.map((t) => ({ name: t.name, km: t.km }))
+      : gate
+        ? gate.pois.map((p) => ({ name: p.name, km: p.km }))
+        : [];
+
+  return {
+    code: card.code,
+    gateName: card.gateName,
+    volcano: card.volcanoName,
+    level: card.level,
+    levelLabel: card.levelLabel,
+    decisionType: card.decisionType,
+    decisionText: decisionTextWithoutKm(card.decisionType, card.decisionText),
+    openUntilKm,
+    trailKm: card.strip.totalKm,
+    zone,
+    pois,
+    tripCode: card.bookingCode,
+    groupSize: card.size,
+    dataAt: toFrozenIso(card.startDate, card.dataTimeWib),
+    emergencyContact: card.emergencyContact,
+    varNo: card.varNumber,
+    recoText: card.recommendationLines.join("\n\n"),
+    contentHash: card.contentHash,
+  };
+}
+
+export function getKartuApiByCode(
+  codeRaw: string,
+  refreshToLatest = false
+): KartuApiPayload | null {
+  const res = getCardByCode(codeRaw, refreshToLatest);
+  if (!res) return null;
+  return {
+    ...toKartuData(res.card),
+    newer_available: res.newer_available,
+    newer_text: res.latest_decision_text ?? undefined,
+    needs_check: res.needs_recheck,
   };
 }
 
