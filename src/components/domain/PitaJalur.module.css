@@ -1,0 +1,213 @@
+.root {
+  margin-top: 22px;
+}
+
+.compact {
+  margin-top: 0;
+}
+
+.track {
+  position: relative;
+  height: 22px;
+}
+
+.trailBase {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 8px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--hairline);
+  z-index: 1;
+}
+
+.segOpen {
+  position: absolute;
+  left: 0;
+  top: 8px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--primary);
+  z-index: 2;
+  transition: width var(--dur-panel) var(--ease-out);
+}
+
+.segZone {
+  position: absolute;
+  top: 8px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--l4);
+  z-index: 3;
+  transition:
+    left var(--dur-panel) var(--ease-out),
+    width var(--dur-panel) var(--ease-out);
+}
+
+.poiDot {
+  position: absolute;
+  top: 6px;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background-color: var(--white);
+  box-shadow: 0 0 0 2px var(--ink-2);
+  z-index: 4;
+}
+
+.poiDotFirst {
+  margin-left: 0;
+}
+
+.poiDotLast {
+  margin-left: -10px;
+}
+
+.openEnd {
+  position: absolute;
+  top: 3px;
+  width: 16px;
+  height: 16px;
+  margin-left: -8px;
+  border-radius: 50%;
+  background-color: var(--primary);
+  box-shadow: 0 0 0 3px var(--white);
+  z-index: 5;
+  transition: left var(--dur-panel) var(--ease-out);
+}
+
+.axis {
+  position: relative;
+  height: 20px;
+  margin-top: 6px;
+}
+
+.tick {
+  position: absolute;
+  top: 0;
+  display: block;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: var(--text-label);
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.4;
+}
+
+.tickKm {
+  display: inline;
+  font-size: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-2);
+  line-height: inherit;
+}
+
+.tickFirst {
+  transform: none;
+}
+
+.tickLast {
+  transform: translateX(-100%);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  margin-top: 10px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatchOpen {
+  display: inline-block;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--primary);
+}
+
+.swatchZone {
+  display: inline-block;
+  width: 16px;
+  height: 6px;
+  border-radius: 3px;
+  background-color: var(--l4);
+}
+
+.swatchEnd {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background-color: var(--primary);
+}
+
+.scaleHint {
+  margin-left: auto;
+}
+
+.note {
+  display: flex;
+  gap: var(--space-2);
+  align-items: flex-start;
+  margin-top: 14px;
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline-2);
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--ink-2);
+}
+
+.noteOverlap {
+  color: var(--danger-ink);
+}
+
+.noteIcon {
+  flex: none;
+  margin-top: 2px;
+}
+
+@media (max-width: 600px) {
+  .root {
+    margin-top: 14px;
+  }
+
+  .compact {
+    margin-top: 0;
+  }
+
+  .axis {
+    height: 36px;
+  }
+
+  .tick {
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  .tickFirst {
+    text-align: left;
+  }
+
+  .tickLast {
+    text-align: right;
+  }
+
+  .tickKm {
+    display: block;
+    font-size: var(--text-micro);
+  }
+
+  .scaleHint {
+    display: none;
+  }
+}

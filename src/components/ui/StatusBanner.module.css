@@ -1,0 +1,52 @@
+.banner {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 10px var(--space-3);
+  border-radius: var(--r-m);
+  font-size: var(--text-ui);
+  line-height: 1.45;
+}
+
+.icon {
+  flex: none;
+  margin-top: 2px;
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.need {
+  background-color: var(--l2-soft);
+  color: var(--l2-ink);
+}
+
+.ok {
+  background-color: var(--primary-soft);
+  color: var(--primary-ink);
+}
+
+.conflict {
+  background-color: var(--l3-soft);
+  color: var(--l3-ink);
+  font-size: var(--text-small);
+}
+
+.offline {
+  background-color: var(--ink);
+  color: var(--white);
+  border-radius: var(--r-l);
+  padding: var(--space-3) 14px;
+}
+
+.changed {
+  background-color: var(--l2-soft);
+  color: var(--l2-ink);
+  border-radius: var(--r-l);
+  padding: var(--space-3) 14px;
+}

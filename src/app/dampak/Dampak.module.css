@@ -1,0 +1,114 @@
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kpis {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+}
+
+.kpiCard {
+  background-color: var(--white);
+  border-radius: var(--r-l);
+  padding: 14px;
+  box-shadow: var(--shadow-1);
+  height: 100%;
+}
+
+.kpiNum {
+  font-family: var(--font-head);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+  display: block;
+  color: var(--ink);
+}
+
+.kpiDesc {
+  font-size: var(--text-label);
+  color: var(--ink-2);
+  line-height: 1.35;
+  display: block;
+  margin-top: 6px;
+}
+
+.twoCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cardTitle {
+  margin-bottom: 6px;
+}
+
+/* Direct-child selectors per CHANGELOG #7 */
+.logList {
+  display: flex;
+  flex-direction: column;
+}
+
+.logList > div {
+  display: grid;
+  grid-template-columns: 52px 1fr;
+  gap: var(--space-2);
+  padding: 9px 0;
+  border-top: 1px solid var(--hairline-2);
+  font-size: var(--text-small);
+}
+
+.logList > div:first-child {
+  border-top: 0;
+}
+
+.logList > div > span:first-child {
+  font-family: var(--font-mono);
+  color: var(--ink-2);
+}
+
+.gateList {
+  display: flex;
+  flex-direction: column;
+}
+
+.gateList > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline-2);
+  font-size: var(--text-small);
+}
+
+.gateList > div:first-child {
+  border-top: 0;
+}
+
+.gateName {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.gateActive {
+  text-align: right;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+@media (max-width: 520px) {
+  .kpis {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (min-width: 1024px) {
+  .twoCol {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+}

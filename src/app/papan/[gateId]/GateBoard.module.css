@@ -1,0 +1,479 @@
+.topControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+}
+
+.fresh {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.freshDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--l1);
+  display: inline-block;
+  flex: none;
+}
+
+.freshLong {
+  display: none;
+}
+
+.freshShort {
+  display: inline;
+}
+
+.freshStale {
+  color: var(--stale-ink);
+  background-color: var(--stale-bg);
+  padding: 4px 10px;
+  border-radius: var(--r-pill);
+}
+
+.freshStale .freshDot {
+  background-color: var(--stale);
+}
+
+/* Board grid: single column mobile with explicit semantic ordering, 7/5 on desktop */
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.col {
+  display: contents;
+}
+
+.order1 {
+  order: 1;
+}
+.order2 {
+  order: 2;
+}
+.order3 {
+  order: 3;
+}
+.order4 {
+  order: 4;
+}
+.order5 {
+  order: 5;
+}
+
+/* Main Answer Card */
+.answerCard {
+  background-color: var(--white);
+  border-radius: var(--r-l);
+  padding: 18px;
+  box-shadow: var(--shadow-1);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bigHeadline {
+  font-family: var(--font-head);
+  font-size: var(--text-big-mobile);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.015em;
+  margin-top: 4px;
+}
+
+.bigHeadline em {
+  font-style: normal;
+  color: var(--danger-ink);
+}
+
+.bigHeadlineNone {
+  font-size: var(--text-big-none);
+}
+
+.answerSub {
+  color: var(--ink-2);
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  margin-top: 2px;
+}
+
+.uploadBtn {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+
+/* Empty map state for gates without GPX trail */
+.emptyMap {
+  aspect-ratio: 600 / 440;
+  border-radius: var(--r-m);
+  border: 1px dashed var(--hairline);
+  display: grid;
+  place-items: center;
+  text-align: center;
+  padding: var(--space-6);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  background:
+    repeating-linear-gradient(
+      0deg,
+      transparent 0 39px,
+      var(--canvas-2) 39px 40px
+    ),
+    repeating-linear-gradient(
+      90deg,
+      transparent 0 39px,
+      var(--canvas-2) 39px 40px
+    );
+}
+
+.emptyLegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.emptyLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatchZone {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: rgba(190, 46, 40, 0.2);
+  box-shadow: inset 0 0 0 2px var(--l4);
+}
+
+.swatchTrail {
+  display: inline-block;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--trail);
+}
+
+.swatchCut {
+  display: inline-block;
+  width: 16px;
+  height: 7px;
+  border-radius: 2px;
+  background-color: var(--l4);
+}
+
+/* Recommendation Card */
+.simTag {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--danger-ink);
+  background-color: var(--l4-soft);
+  padding: 2px 8px;
+  border-radius: var(--r-s);
+}
+
+.quote {
+  margin: 0;
+  padding: var(--space-3) 14px;
+  border-left: 3px solid var(--ink);
+  background-color: var(--canvas);
+  border-radius: 0 var(--r-m) var(--r-m) 0;
+  font-size: var(--text-ui);
+  line-height: 1.6;
+}
+
+.quote p + p {
+  margin-top: 6px;
+}
+
+.metaRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px var(--space-4);
+  margin-top: var(--space-3);
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.metaItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Decision Form */
+.stateBlock {
+  margin-top: 2px;
+}
+
+.conflictBlock {
+  margin-top: 10px;
+}
+
+.choices {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: var(--space-5);
+}
+
+.choicesTwo {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.choiceBtn {
+  appearance: none;
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  min-height: var(--choice-height);
+  padding: 6px var(--space-2);
+  text-wrap: balance;
+  border-radius: var(--r-m);
+  cursor: pointer;
+  line-height: 1.2;
+  transition:
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.choiceBtn:hover {
+  border-color: var(--ink-2);
+}
+
+.choiceBtn:active {
+  transform: scale(0.97);
+}
+
+.choiceActive {
+  border-color: var(--primary);
+  background-color: var(--primary-tint);
+  box-shadow: inset 0 0 0 1px var(--primary);
+  color: var(--primary-hover);
+}
+
+/* Full-width stacked POI choice rows */
+.pois {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-top: 14px;
+}
+
+.poiBtn {
+  appearance: none;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink);
+  min-height: var(--choice-height);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--r-m);
+  cursor: pointer;
+  text-align: left;
+  transition:
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease;
+}
+
+.poiBtn:hover {
+  border-color: var(--ink-2);
+}
+
+.poiActive {
+  border-color: var(--primary);
+  background-color: var(--primary-tint);
+  color: var(--primary-hover);
+}
+
+.poiMeta {
+  color: var(--ink-2);
+  font-weight: 400;
+  font-size: var(--text-small);
+  text-align: right;
+}
+
+.formErr {
+  margin-top: var(--space-3);
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--error-ink);
+}
+
+.submitBtn {
+  margin-top: var(--space-5);
+}
+
+.decisionFoot {
+  font-size: var(--text-label);
+  color: var(--ink-2);
+  margin-top: 14px;
+  line-height: 1.5;
+}
+
+/* Trips list (direct-child selectors per CHANGELOG #7) */
+.tripList {
+  display: flex;
+  flex-direction: column;
+}
+
+.tripItem {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hairline-2);
+}
+
+.tripItem:first-child {
+  border-top: 0;
+  padding-top: 0;
+}
+
+.tripItem:last-child {
+  padding-bottom: 0;
+}
+
+.tripAvatar {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--r-m);
+  background-color: var(--canvas);
+  display: grid;
+  place-items: center;
+  font-size: var(--text-ui);
+  font-weight: 600;
+  color: var(--ink);
+  flex: none;
+}
+
+.tripInfo {
+  flex: 1;
+  min-width: 0;
+}
+
+.tripCodeLink {
+  font-family: var(--font-mono);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.tripCodeLink:hover {
+  text-decoration: underline;
+  color: var(--primary);
+}
+
+.tripInfo > .tripMeta {
+  display: flex;
+  align-items: center;
+  gap: 4px 8px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+  flex-wrap: wrap;
+  margin-top: 2px;
+}
+
+.tripTag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.tripWarn {
+  color: var(--l2-warn-ink);
+}
+
+.regLink {
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 500;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-m);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  flex: none;
+  transition: border-color var(--dur-ui) ease;
+}
+
+.regLink:hover {
+  border-color: var(--ink-2);
+  color: var(--ink);
+}
+
+@media (max-width: 600px) {
+  .choiceBtn {
+    min-height: 56px;
+  }
+
+  .tripItem {
+    padding: 14px 0;
+  }
+
+  .tripItem:first-child {
+    padding-top: 2px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .freshLong {
+    display: inline;
+  }
+
+  .freshShort {
+    display: none;
+  }
+
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  .col {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .answerCard {
+    padding: 22px var(--space-6);
+  }
+
+  .bigHeadline {
+    font-size: var(--text-big-desktop);
+  }
+}

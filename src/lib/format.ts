@@ -1,0 +1,216 @@
+import type {
+  DecisionType,
+  GateDecision,
+  StripComputation,
+  TrailPoi,
+  VolcanoLevel,
+  ZoneRecommendation,
+} from "./types";
+
+export const OFFICIAL_LEVEL_LABELS: Record<VolcanoLevel, string> = {
+  1: "Level I (Normal)",
+  2: "Level II (Waspada)",
+  3: "Level III (Siaga)",
+  4: "Level IV (Awas)",
+};
+
+export function formatKm(value: number): string {
+  return value.toFixed(2).replace(".", ",");
+}
+
+export function formatDateId(isoDate: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(isoDate.trim());
+  if (!match) return isoDate;
+  const [, y, m, d] = match;
+  const date = new Date(Date.UTC(Number(y), Number(m) - 1, Number(d)));
+  try {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(date);
+  } catch {
+    return isoDate;
+  }
+}
+
+export function formatDateRangeId(startIso: string, endIso: string): string {
+  const start = formatDateId(startIso);
+  if (!endIso || endIso === startIso) return start;
+  return `${start} – ${formatDateId(endIso)}`;
+}
+
+export function formatTimeWib(date: Date = new Date()): string {
+  try {
+    return date
+      .toLocaleTimeString("id-ID", {
+        hour: "2-digit",
+        minute: "2-digit",
+        timeZone: "Asia/Jakarta",
+        hour12: false,
+      })
+      .replace(":", ".");
+  } catch {
+    return "13.00";
+  }
+}
+
+export function formatTodayIso(date: Date = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(date);
+  const y = parts.find((p) => p.type === "year")?.value ?? "2026";
+  const m = parts.find((p) => p.type === "month")?.value ?? "12";
+  const d = parts.find((p) => p.type === "day")?.value ?? "12";
+  return `${y}-${m}-${d}`;
+}
+
+export function formatDecisionText(
+  decision: GateDecision | null,
+  pois: TrailPoi[]
+): string {
+  if (!decision) return "Belum diputuskan";
+  if (decision.decision === "buka_penuh") return "Dibuka penuh sampai puncak";
+  if (decision.decision === "tutup") return "Ditutup hari ini";
+  const poi = pois.find((p) => p.id === decision.openUntilPoiId);
+  if (poi) {
+    return `Dibuka sampai ${poi.name} (km ${formatKm(poi.km)})`;
+  }
+  if (decision.openUntilPoiName && decision.openUntilKm !== null) {
+    return `Dibuka sampai ${decision.openUntilPoiName} (km ${formatKm(
+      decision.openUntilKm
+    )})`;
+  }
+  return "Dibuka sampai titik batas";
+}
+
+export function getOpenKm(
+  decision: GateDecision | null,
+  totalKm: number,
+  pois: TrailPoi[]
+): number | null {
+  if (!decision || decision.decision === "tutup") return null;
+  if (decision.decision === "buka_penuh") return totalKm;
+  const poi = pois.find((p) => p.id === decision.openUntilPoiId);
+  return poi ? poi.km : decision.openUntilKm;
+}
+
+export function computeStrip(
+  totalKm: number,
+  pois: TrailPoi[],
+  decision: GateDecision | null,
+  zone: ZoneRecommendation,
+  hasTrail = true
+): StripComputation {
+  if (!hasTrail || totalKm <= 0) {
+    return {
+      totalKm: 0,
+      openKm: null,
+      openPct: 0,
+      zoneStartKm: null,
+      zoneEndKm: null,
+      zoneLeftPct: 0,
+      zoneWidthPct: 0,
+      hasOverlap: false,
+      overlapRange: null,
+      note: "Garis jalur gerbang ini belum diunggah.",
+      ariaLabel: "Garis jalur belum ada",
+      ticks: [],
+    };
+  }
+
+  const pct = (km: number) =>
+    Math.min(100, Math.max(0, Math.round((km / totalKm) * 1000) / 10));
+
+  const openKm = getOpenKm(decision, totalKm, pois);
+  const openPct = openKm !== null ? pct(openKm) : 0;
+
+  const zoneStartKm = zone.cutKm ? zone.cutKm[0] : null;
+  const zoneEndKm = zone.cutKm ? zone.cutKm[1] : null;
+  const zoneLeftPct = zoneStartKm !== null ? pct(zoneStartKm) : 0;
+  const zoneWidthPct =
+    zoneStartKm !== null && zoneEndKm !== null
+      ? Math.max(0, pct(zoneEndKm) - pct(zoneStartKm))
+      : 0;
+
+  const ticks = pois.map((poi, idx) => ({
+    id: poi.id,
+    name: poi.name,
+    km: poi.km,
+    leftPct: pct(poi.km),
+    position:
+      idx === 0
+        ? ("first" as const)
+        : idx === pois.length - 1
+          ? ("last" as const)
+          : ("middle" as const),
+  }));
+
+  let hasOverlap = false;
+  let overlapRange: [number, number] | null = null;
+  let note: string;
+
+  if (!zone.punya_jarak || zoneStartKm === null || zoneEndKm === null) {
+    note =
+      "Teks rekomendasi tidak memuat jarak, jadi zona tidak bisa diletakkan di jalur.";
+  } else if (openKm === null) {
+    note = decision
+      ? "Jalur ditutup hari ini."
+      : "Belum ada bagian jalur yang dibuka hari ini.";
+  } else if (openKm > zoneStartKm) {
+    hasOverlap = true;
+    const end = Math.min(openKm, zoneEndKm);
+    overlapRange = [zoneStartKm, end];
+    note = `Bagian yang dibuka beririsan dengan zona: km ${formatKm(
+      zoneStartKm
+    )}–${formatKm(end)}.`;
+  } else {
+    const gap = Math.max(0, zoneStartKm - openKm);
+    note = `Bagian yang dibuka berakhir di km ${formatKm(openKm)}, ${formatKm(
+      gap
+    )} km sebelum zona.`;
+  }
+
+  const ariaLabel =
+    `Jalur ${formatKm(totalKm)} km. ` +
+    (openKm !== null
+      ? `Dibuka sampai km ${formatKm(openKm)}. `
+      : "Tidak ada bagian dibuka. ") +
+    (zoneStartKm !== null && zoneEndKm !== null
+      ? `Zona km ${formatKm(zoneStartKm)} sampai ${formatKm(zoneEndKm)}.`
+      : "Tanpa zona berjarak.");
+
+  return {
+    totalKm,
+    openKm,
+    openPct,
+    zoneStartKm,
+    zoneEndKm,
+    zoneLeftPct,
+    zoneWidthPct,
+    hasOverlap,
+    overlapRange,
+    note,
+    ariaLabel,
+    ticks,
+  };
+}
+
+export function decisionOptionLabel(type: DecisionType): string {
+  switch (type) {
+    case "buka_penuh":
+      return "Buka penuh";
+    case "buka_sampai":
+      return "Buka sampai…";
+    case "tutup":
+      return "Tutup";
+  }
+}
+
+export function smsSegmentCount(text: string): number {
+  return text.length <= 160 ? 1 : Math.ceil(text.length / 153);
+}

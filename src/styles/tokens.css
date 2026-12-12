@@ -1,0 +1,105 @@
+/* JagaJalur Design Tokens — source of truth: docs/DESIGN.md & prototipe-jagajalur.css */
+
+:root {
+  /* Surfaces & Neutrals */
+  --canvas: #edf1ee;
+  --canvas-2: #e1e8e3;
+  --surface: #f7f9f7;
+  --white: #ffffff;
+  --hairline: #c3cec8;
+  --hairline-2: #d6ded9;
+  --input-border: #aebbb4;
+
+  /* Ink */
+  --ink: #1c2a33;
+  --ink-2: #4a5a63;
+
+  /* Single Accent (Teal) */
+  --primary: #0f6b70;
+  --primary-hover: #0b5559;
+  --primary-soft: #d3e7e6;
+  --primary-tint: #eef6f5;
+  --primary-ink: #0b4548;
+
+  /* Map & Trail */
+  --trail: #2f6688;
+  --map-bg: #e7ede9;
+  --map-grid: #d3dcd7;
+  --map-contour: #c4d0c9;
+
+  /* Official PVMBG Level Markers (dot/bar only; label text stays --ink) */
+  --l1: #3b8a57;
+  --l2: #c9971f;
+  --l3: #d46a22;
+  --l4: #be2e28;
+  --l4-stripe: #d1453e;
+  --stale: #9aa8af;
+
+  /* Tinted Status Surfaces & High-Contrast Tinted Inks */
+  --l2-soft: #f4eacb;
+  --l2-ink: #5a4208;
+  --l2-warn-ink: #6a4d0a;
+  --l3-soft: #f7e2d0;
+  --l3-ink: #6a3108;
+  --l4-soft: #f3d9d6;
+  --l4-hover-light: #fbedeb;
+  --danger-ink: #8e241f;
+  --error-ink: #9e2420;
+  --stale-bg: #e4e9eb;
+  --stale-ink: #3d4a51;
+
+  /* Typography — Paket 5 "Sempit tegas" (Google Fonts, SIL OFL 1.1) */
+  --font-head: var(--font-archivo-narrow), "Arial Narrow", sans-serif;
+  --font-body: var(--font-archivo), system-ui, -apple-system, sans-serif;
+  --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+
+  /* Type Scale */
+  --text-display-desktop: 44px;
+  --text-display-mobile: 34px;
+  --text-big-desktop: 52px;
+  --text-big-mobile: 40px;
+  --text-big-none: 32px;
+  --text-h2: 26px;
+  --text-h3: 21px;
+  --text-check: 28px;
+  --text-body: 16px;
+  --text-ui: 15px;
+  --text-small: 14px;
+  --text-label: 13px;
+  --text-micro: 12px;
+
+  /* Spacing Scale (4/8) */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* Layout */
+  --container-max: 1240px;
+  --card-narrow-max: 460px;
+  --control-height: 48px;
+  --control-height-sm: 44px;
+  --choice-height: 52px;
+  --bottom-nav-height: 64px;
+
+  /* Radius */
+  --r-s: 6px;
+  --r-m: 10px;
+  --r-l: 14px;
+  --r-card-big: 16px;
+  --r-pill: 999px;
+
+  /* Elevation (strictly 2 levels per DESIGN.md §6) */
+  --shadow-1: 0 0 0 1px rgba(28, 42, 51, 0.08), 0 1px 2px rgba(28, 42, 51, 0.05);
+  --shadow-2: 0 0 0 1px rgba(28, 42, 51, 0.08), 0 10px 30px -8px rgba(28, 42, 51, 0.22);
+
+  /* Motion Curves & Durations */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --dur-press: 120ms;
+  --dur-ui: 160ms;
+  --dur-panel: 240ms;
+}

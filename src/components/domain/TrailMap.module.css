@@ -1,0 +1,113 @@
+.mapWrap {
+  position: relative;
+  border-radius: var(--r-m);
+  overflow: hidden;
+  background-color: var(--map-bg);
+  background-image:
+    linear-gradient(to right, var(--map-grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--map-grid) 1px, transparent 1px);
+  background-size: 40px 40px;
+  aspect-ratio: 600 / 440;
+  width: 100%;
+}
+
+.canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.svgFallback {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.poiMarker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.poiDot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background-color: var(--white);
+  border: 3px solid var(--trail);
+  flex: none;
+  box-shadow: 0 1px 2px rgba(28, 42, 51, 0.18);
+}
+
+.poiDotInZone {
+  border-color: var(--l4);
+}
+
+.poiLabel {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+  background-color: rgba(231, 237, 233, 0.88);
+  padding: 2px 6px;
+  border-radius: var(--r-s);
+}
+
+.summitMarker {
+  width: 0;
+  height: 0;
+  border-left: 9px solid transparent;
+  border-right: 9px solid transparent;
+  border-bottom: 16px solid var(--ink);
+  pointer-events: none;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 10px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.legendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatchZone {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  background-color: rgba(190, 46, 40, 0.2);
+  box-shadow: inset 0 0 0 2px var(--l4);
+}
+
+.swatchTrail {
+  display: inline-block;
+  width: 16px;
+  height: 4px;
+  border-radius: 2px;
+  background-color: var(--trail);
+}
+
+.swatchCut {
+  display: inline-block;
+  width: 16px;
+  height: 7px;
+  border-radius: 2px;
+  background-color: var(--l4);
+}
+
+.swatchSector {
+  display: inline-block;
+  width: 16px;
+  height: 8px;
+  border-radius: 2px;
+  border: 1.5px dashed var(--l4);
+  background: transparent;
+}

@@ -1,0 +1,89 @@
+.twoCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.simTag {
+  align-self: flex-start;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  color: var(--danger-ink);
+  background-color: var(--l4-soft);
+  padding: 2px 8px;
+  border-radius: var(--r-s);
+}
+
+.boardLink {
+  align-self: flex-start;
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  font-weight: 600;
+  min-height: var(--control-height);
+  padding: 0 18px;
+  border-radius: var(--r-m);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-ui) ease;
+}
+
+.boardLink:hover {
+  background-color: var(--canvas-2);
+  color: var(--ink);
+}
+
+.smsBubble {
+  background-color: var(--white);
+  border-radius: 16px 16px 16px 4px;
+  padding: var(--space-3) 14px;
+  font-size: var(--text-ui);
+  line-height: 1.5;
+  box-shadow: 0 0 0 1px var(--hairline);
+}
+
+.targets {
+  display: flex;
+  flex-direction: column;
+}
+
+.targetRow {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hairline-2);
+  font-size: var(--text-small);
+}
+
+.targetRow:first-child {
+  border-top: 0;
+}
+
+.emptyCard {
+  max-width: 520px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+@media (min-width: 1024px) {
+  .twoCol {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: var(--space-4);
+    align-items: start;
+  }
+}

@@ -1,0 +1,42 @@
+.card {
+  background-color: var(--surface);
+  border-radius: var(--r-l);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-1);
+}
+
+.card > h2 {
+  margin-bottom: var(--space-4);
+}
+
+.spacious {
+  padding: 22px;
+}
+
+.elevatedWhite {
+  background-color: var(--white);
+}
+
+.accentOutline {
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+}
+
+.header > h2 {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+@media (min-width: 1024px) {
+  .card {
+    padding: var(--space-5) 22px;
+  }
+}

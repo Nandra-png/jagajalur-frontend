@@ -1,0 +1,106 @@
+import crypto from "node:crypto";
+import { cookies } from "next/headers";
+
+export const SESSION_COOKIE_NAME = "jj_session";
+const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
+
+export interface SessionUser {
+  email: string;
+  role: "pengelola";
+  orgName: string;
+  exp: number;
+}
+
+function getSecret(): Buffer {
+  const secret =
+    process.env.SESSION_SECRET ?? "jagajalur-dev-session-secret-change-in-prod";
+  return crypto.createHash("sha256").update(secret).digest();
+}
+
+function signPayload(encodedPayload: string): string {
+  return crypto
+    .createHmac("sha256", getSecret())
+    .update(encodedPayload)
+    .digest("base64url");
+}
+
+export function createSessionToken(
+  user: Omit<SessionUser, "exp">
+): { token: string; maxAge: number } {
+  const payload: SessionUser = {
+    ...user,
+    exp: Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS,
+  };
+  const encoded = Buffer.from(JSON.stringify(payload), "utf8").toString(
+    "base64url"
+  );
+  const sig = signPayload(encoded);
+  return { token: `${encoded}.${sig}`, maxAge: SESSION_TTL_SECONDS };
+}
+
+export function verifySessionToken(token: string | undefined): SessionUser | null {
+  if (!token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 2) return null;
+  const [encoded, sig] = parts;
+  if (!encoded || !sig) return null;
+
+  const expected = signPayload(encoded);
+  const sigBuf = Buffer.from(sig);
+  const expBuf = Buffer.from(expected);
+  if (
+    sigBuf.length !== expBuf.length ||
+    !crypto.timingSafeEqual(sigBuf, expBuf)
+  ) {
+    return null;
+  }
+
+  try {
+    const parsed = JSON.parse(
+      Buffer.from(encoded, "base64url").toString("utf8")
+    ) as SessionUser;
+    if (
+      typeof parsed.email !== "string" ||
+      parsed.role !== "pengelola" ||
+      typeof parsed.exp !== "number"
+    ) {
+      return null;
+    }
+    if (parsed.exp < Math.floor(Date.now() / 1000)) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export async function getSessionUser(): Promise<SessionUser | null> {
+  const store = await cookies();
+  const token = store.get(SESSION_COOKIE_NAME)?.value;
+  return verifySessionToken(token);
+}
+
+// Simple in-memory sliding-window rate limiter (5 attempts / 15 min per IP for login; 30/min for cards)
+const rateBuckets = new Map<string, number[]>();
+
+export function checkRateLimit(
+  bucketKey: string,
+  limit: number,
+  windowMs: number
+): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  const cutoff = now - windowMs;
+  const entries = (rateBuckets.get(bucketKey) ?? []).filter((t) => t > cutoff);
+
+  if (entries.length >= limit) {
+    const oldest = entries[0] ?? now;
+    const retryAfterSec = Math.max(1, Math.ceil((oldest + windowMs - now) / 1000));
+    rateBuckets.set(bucketKey, entries);
+    return { allowed: false, retryAfterSec };
+  }
+
+  entries.push(now);
+  rateBuckets.set(bucketKey, entries);
+  return { allowed: true, retryAfterSec: 0 };
+}

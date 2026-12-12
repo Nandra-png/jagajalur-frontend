@@ -1,0 +1,64 @@
+.wrap {
+  max-width: 640px;
+  width: 100%;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lookupForm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+  margin-top: var(--space-3);
+}
+
+.lookupInputWrap {
+  flex: 1 1 220px;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-2);
+}
+
+.item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 12px 0;
+  border-top: 1px solid var(--hairline-2);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.item:first-child {
+  border-top: 0;
+}
+
+.item:hover .itemTitle {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.itemLeft {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.itemTitle {
+  font-weight: 600;
+  font-size: var(--text-ui);
+}
+
+.itemCode {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}

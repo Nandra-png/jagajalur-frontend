@@ -1,0 +1,23 @@
+import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/session";
+import { getActiveUnackedAlert, listGateSummaries } from "@/lib/store";
+
+export async function GET() {
+  const user = await getSessionUser();
+  const gates = listGateSummaries();
+  const pendingCount = gates.filter((g) => g.perlu_diperiksa).length;
+  const activeAlert = getActiveUnackedAlert();
+
+  return NextResponse.json(
+    {
+      authenticated: Boolean(user),
+      user: user
+        ? { email: user.email, role: user.role, orgName: user.orgName }
+        : null,
+      gateCount: gates.length,
+      pendingCount,
+      activeAlert: user ? activeAlert : null,
+    },
+    { headers: { "Cache-Control": "no-store" } }
+  );
+}

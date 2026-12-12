@@ -1,0 +1,251 @@
+.shell {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--canvas);
+}
+
+.topBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: var(--space-2) var(--space-4);
+  background-color: var(--surface);
+  border-bottom: 1px solid var(--hairline);
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-right: auto;
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.brand:hover {
+  color: var(--ink);
+}
+
+.brandIcon {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  display: block;
+}
+
+.brandName {
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+
+.topNav {
+  display: none;
+  gap: 2px;
+}
+
+.navLink {
+  border: 0;
+  background: transparent;
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: 500;
+  color: var(--ink-2);
+  min-height: var(--control-height-sm);
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  position: relative;
+  transition:
+    background-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
+}
+
+.navLink:hover {
+  background-color: var(--canvas-2);
+  color: var(--ink);
+}
+
+.navActive {
+  background-color: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.navActive:hover {
+  background-color: var(--primary-soft);
+  color: var(--primary-hover);
+}
+
+.dotBadge {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background-color: var(--l4);
+  display: inline-block;
+  flex: none;
+}
+
+.authAction {
+  appearance: none;
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 500;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-3);
+  border-radius: var(--r-m);
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease;
+}
+
+.authAction:hover {
+  background-color: var(--canvas-2);
+  color: var(--ink);
+}
+
+/* Full-width red emergency alert banner */
+.emergencyBanner {
+  background-color: var(--l4);
+  color: var(--white);
+  padding: 10px var(--space-4);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-4);
+}
+
+.emergencyText {
+  flex: 1 1 240px;
+  font-size: var(--text-ui);
+  line-height: 1.45;
+}
+
+.emergencyTag {
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+  opacity: 0.92;
+  display: block;
+}
+
+.emergencyAction {
+  background-color: var(--white);
+  color: var(--danger-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-ui);
+  font-weight: 600;
+  min-height: var(--control-height-sm);
+  padding: 0 var(--space-4);
+  border-radius: var(--r-m);
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color var(--dur-ui) ease;
+}
+
+.emergencyAction:hover {
+  background-color: var(--l4-hover-light);
+  color: var(--danger-ink);
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: var(--container-max);
+  margin: 0 auto;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* Bottom navigation on mobile (<1024px) */
+.bottomNav {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  background-color: var(--surface);
+  border-top: 1px solid var(--hairline);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
+}
+
+.bottomLink {
+  min-height: 54px;
+  font-family: var(--font-body);
+  font-size: var(--text-micro);
+  font-weight: 500;
+  color: var(--ink-2);
+  border-radius: var(--r-m);
+  text-decoration: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  transition:
+    background-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
+}
+
+.bottomLink:hover {
+  color: var(--ink);
+}
+
+.bottomActive {
+  color: var(--primary-hover);
+  background-color: var(--primary-soft);
+  font-weight: 600;
+}
+
+.bottomActive:hover {
+  color: var(--primary-hover);
+}
+
+.bottomDot {
+  position: absolute;
+  top: 8px;
+  right: calc(50% - 18px);
+}
+
+@media (min-width: 1024px) {
+  .topBar {
+    padding: var(--space-2) var(--space-8);
+  }
+
+  .topNav {
+    display: flex;
+  }
+
+  .bottomNav {
+    display: none;
+  }
+
+  .emergencyBanner {
+    padding: 10px var(--space-8);
+  }
+
+  .main {
+    padding: var(--space-6) var(--space-8) var(--space-8);
+    gap: var(--space-5);
+  }
+}

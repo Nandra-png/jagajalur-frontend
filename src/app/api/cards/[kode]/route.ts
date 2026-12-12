@@ -1,0 +1,48 @@
+import { NextResponse } from "next/server";
+import { getClientIp, problemJson } from "@/lib/http";
+import { checkRateLimit } from "@/lib/session";
+import { getCardByCode } from "@/lib/store";
+
+const CARD_CODE_REGEX = /^[A-Za-z0-9]{10}$/;
+
+export async function GET(
+  request: Request,
+  context: { params: Promise<{ kode: string }> }
+) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`cards:${ip}`, 30, 60 * 1000);
+  if (!limit.allowed) {
+    return problemJson(
+      429,
+      "Terlalu banyak permintaan",
+      "Coba muat ulang kartu beberapa saat lagi.",
+      undefined,
+      { "Retry-After": String(limit.retryAfterSec) }
+    );
+  }
+
+  const { kode } = await context.params;
+  if (!CARD_CODE_REGEX.test(kode)) {
+    return problemJson(
+      400,
+      "Kode kartu tidak valid",
+      "Kode kartu harus terdiri dari 10 karakter huruf dan angka."
+    );
+  }
+
+  const url = new URL(request.url);
+  const refresh = url.searchParams.get("refresh") === "1";
+
+  const data = getCardByCode(kode, refresh);
+  if (!data) {
+    return problemJson(
+      404,
+      "Kartu tidak ditemukan",
+      `Kartu dengan kode ${kode.toUpperCase()} tidak ditemukan.`
+    );
+  }
+
+  return NextResponse.json(data, {
+    headers: { "Cache-Control": "no-store" },
+  });
+}
