@@ -1,20 +1,5 @@
-import { Suspense } from "react";
-import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/session";
-
-async function HomeRedirect() {
-  const user = await getSessionUser();
-  if (user) {
-    redirect("/papan");
-  }
-  redirect("/masuk");
-  return null;
-}
-
-export default function HomePage() {
-  return (
-    <Suspense fallback={null}>
-      <HomeRedirect />
-    </Suspense>
-  );
-}
+// The home page is the decision board: it is the first screen a gate manager needs.
+// Rendering it directly avoids the meta-refresh detour that a redirect thrown inside
+// a Suspense boundary produces. The board sends a visitor without a session to
+// /masuk, so this stays correct for both cases.
+export { default, metadata } from "./papan/page";
