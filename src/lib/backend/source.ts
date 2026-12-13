@@ -55,7 +55,7 @@ export type DecisionResult =
   | { ok: true; decision: unknown; board: GateBoardResponse }
   | {
       ok: false;
-      status: 400 | 404 | 409;
+      status: number;
       title: string;
       detail: string;
       extra?: Record<string, unknown>;
@@ -65,7 +65,7 @@ export type TripResult =
   | { ok: true; trip: TripRecord; card: TripCardPayload }
   | {
       ok: false;
-      status: 400 | 404 | 409;
+      status: number;
       title: string;
       detail: string;
       fieldErrors?: Record<string, string>;
@@ -223,12 +223,11 @@ export async function saveGateDecision(
   const res = await backend.post<{ check: unknown }>(`/api/gates/${id}/checks`, body);
   if (!res.ok) {
     const p = res.problem ?? {};
+    // Forward the API's status. Collapsing everything to 400 told an ops account
+    // "invalid input" when the real answer was 403, so the screen blamed the form.
     return {
       ok: false,
-      status: (res.status === 404 ? 404 : res.status === 409 ? 409 : 400) as
-        | 400
-        | 404
-        | 409,
+      status: res.status,
       title: String(p.title ?? "Keputusan tidak tersimpan"),
       detail: String(p.detail ?? "Coba muat ulang papan."),
       extra: p,
@@ -282,10 +281,7 @@ export async function registerTrip(
         : undefined;
     return {
       ok: false,
-      status: (res.status === 404 ? 404 : res.status === 409 ? 409 : 400) as
-        | 400
-        | 404
-        | 409,
+      status: res.status,
       title: String(p.title ?? "Rombongan tidak terdaftar"),
       detail: String(p.detail ?? "Periksa kembali isian formulir."),
       fieldErrors,

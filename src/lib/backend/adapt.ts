@@ -116,6 +116,7 @@ export interface WireGateBoard {
     severity: string;
     created_at: string;
     simulated: boolean;
+    ack_code?: string | null;
   }>;
   data_time: Array<{ route: string; last_ok_at: string | null }>;
   atribusi: string;
@@ -439,6 +440,38 @@ export function adaptPeta(
 }
 
 /** Full board payload, ready for GateBoardClient. */
+/**
+ * The board carries the alerts still waiting for a confirmation. Without this the
+ * emergency banner never appeared on a backend-powered board, even though the API
+ * reported one: the screen was told there was nothing to confirm.
+ */
+export function adaptActiveAlert(wire: WireGateBoard): EmergencyAlert | null {
+  const first = wire.alert_belum_konfirmasi?.[0];
+  if (!first) return null;
+  const severity = String(first.severity ?? "");
+  const headline = severity === "darurat" ? "Pesan darurat gerbang" : "Pesan gerbang";
+  const sentIso = first.created_at ?? "";
+  return {
+    id: String(first.id),
+    code: first.ack_code ?? "",
+    gateId: String(wire.gate.id),
+    volcanoShort: wire.gate.volcano_code ?? "",
+    headline: first.simulated ? `${headline} (simulasi)` : headline,
+    detail: `${wire.gate.name} mengirim pesan yang belum dikonfirmasi.`,
+    shortSummary: `Belum dikonfirmasi sejak ${jamWib(sentIso)} WIB.`,
+    isSimulated: Boolean(first.simulated),
+    sentAtWib: jamWib(sentIso),
+    sentAtIso: sentIso,
+    acked: false,
+    ackedAtWib: null,
+    ackMinutes: null,
+    smsText: "",
+    smsChars: 0,
+    smsSegments: 0,
+    targets: [],
+  };
+}
+
 export function adaptBoard(
   wire: WireGateBoard,
   options: { gates?: GateSummary[] } = {}
@@ -561,8 +594,7 @@ export function adaptBoard(
     geojson,
     peta: adaptPeta(wire, zone, decision),
     trips: adaptTrips(wire),
-    // Alerts are fetched separately by /api/alerts; the board never carries them.
-    activeAlert: null,
+    activeAlert: adaptActiveAlert(wire),
     dataTimeWib: jamWib(wire.gate.data_fetched_at),
     is_stale: Boolean(wire.gate.is_stale),
     staleSinceWib: wire.gate.is_stale
