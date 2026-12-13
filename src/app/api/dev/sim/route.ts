@@ -1,5 +1,3 @@
-import { NextResponse } from "next/server";
-import { z } from "zod";
 import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
 import {
@@ -78,4 +76,15 @@ export async function POST(request: Request) {
     return problemJson(404, "Gerbang tidak ditemukan", `Gerbang ${cmd.gateId} tidak ditemukan.`);
   }
   return NextResponse.json({ ok: true, action: "reco", alert });
+
+/**
+ * Endpoint simulasi hanya milik store in-memory lama. Dengan backend,
+ * simulasi dilakukan lewat seed/fixture backend, bukan endpoint ini.
+ */
+export async function POST() {
+  return problemJson(
+    404,
+    "Tidak tersedia",
+    "Simulasi tidak aktif saat aplikasi memakai backend."
+  );
 }

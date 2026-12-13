@@ -1,10 +1,12 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { backendFetch, problemOf } from "@/lib/backend";
 import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
 import { backendEnabled, saveGateDecision } from "@/lib/backend/source";
 import { saveGateDecision as saveDemoDecision } from "@/lib/store";
 import type { VolcanoLevel } from "@/lib/types";
+import { toBoard, toGateSummary, type BBoard } from "@/lib/backend-adapter";
 
 const checkSchema = z.object({
   zone_id: z.string().min(1),
@@ -18,11 +20,6 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = await getSessionUser();
-  if (!user) {
-    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -58,21 +55,53 @@ export async function POST(
         openUntilPoiId: parsed.data.open_until_poi_id,
         note: parsed.data.note,
       });
-
-  if (!result.ok) {
-    return problemJson(
-      result.status,
-      result.title,
-      result.detail,
-      result.extra
-    );
+  const gateId = Number(id);
+  if (!Number.isInteger(gateId) || gateId <= 0) {
+    return problemJson(404, "Gerbang tidak ditemukan", `Gerbang ${id} tidak terdaftar.`);
   }
 
-  return NextResponse.json(
-    {
-      decision: result.decision,
-      board: result.board,
+  const zoneId = Number(parsed.data.zone_id);
+  const poiId = parsed.data.open_until_poi_id ? Number(parsed.data.open_until_poi_id) : null;
+
+  const result = await backendFetch(`/api/gates/${gateId}/checks`, {
+    method: "POST",
+    body: {
+      zone_id: Number.isInteger(zoneId) ? zoneId : parsed.data.zone_id,
+      level_seen: parsed.data.level_seen,
+      decision: parsed.data.decision,
+      open_until_poi_id: poiId,
     },
+  });
+
+  if (result.status === 401) {
+    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
+  }
+
+  if (!result.ok) {
+    const p = problemOf(
+      result,
+      "Keputusan ditolak",
+      "Rekomendasi atau status berubah; muat ulang papan lalu periksa lagi."
+    );
+    return problemJson(p.status, p.title, p.detail, p.extra);
+  }
+
+  const boardResult = await backendFetch(`/api/gates/${gateId}/board`);
+  if (!boardResult.ok) {
+    return problemJson(502, "Papan gagal dimuat", "Keputusan tersimpan, tetapi papan gagal dimuat ulang.");
+  }
+  const board = boardResult.data as BBoard;
+  const gateSummary = toGateSummary({
+    id: board.gate.id,
+    name: board.gate.name,
+    volcano_code: board.gate.volcano_code,
+    level: board.gate.level,
+    level_label: board.gate.level_label,
+    is_stale: board.gate.is_stale,
+  });
+
+  return NextResponse.json(
+    { decision: result.data, board: toBoard(board, [gateSummary]) },
     { status: 201, headers: { "Cache-Control": "no-store" } }
   );
 }

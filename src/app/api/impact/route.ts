@@ -3,6 +3,8 @@ import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
 import { backendEnabled, getImpactSummary } from "@/lib/backend/source";
 import { getImpactSummary as getDemoImpact } from "@/lib/store";
+import { backendFetch } from "@/lib/backend";
+import { toImpact } from "@/lib/backend-adapter";
 
 /**
  * Aggregate counters for the impact screen.
@@ -26,4 +28,15 @@ export async function GET() {
   return NextResponse.json(getDemoImpact(), {
     headers: { "Cache-Control": "no-store" },
   });
+  const result = await backendFetch("/api/impact");
+  if (!result.ok) {
+    return NextResponse.json(
+      toImpact({ gates: [] }),
+      { status: result.status, headers: { "Cache-Control": "no-store" } }
+    );
+  }
+  return NextResponse.json(
+    toImpact(result.data as Parameters<typeof toImpact>[0]),
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

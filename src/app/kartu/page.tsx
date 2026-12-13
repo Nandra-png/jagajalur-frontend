@@ -6,12 +6,11 @@ import { getSessionUser } from "@/lib/session";
 import { backendEnabled, getCardByCode } from "@/lib/backend/source";
 import { getCardByCode as getDemoCard } from "@/lib/store";
 import { SavedCardsClient, type SampleCardItem } from "./SavedCardsClient";
+import { SavedCardsClient } from "./SavedCardsClient";
 
 export const metadata: Metadata = {
   title: "Kartu Rombongan",
 };
-
-const SAMPLE_CODES = ["K7Q2MX9RTA", "P4N8WD2LHC", "R9C3TV6QZE"];
 
 async function SavedCardsLoader() {
   const user = await getSessionUser();
@@ -32,11 +31,10 @@ async function SavedCardsLoader() {
       decisionText: res.card.decisionText,
     }));
 
+  // Kartu contoh lama berasal dari store in-memory; dengan backend, kartu
+  // diambil dari kode aslinya lewat /k/[kode] atau penyimpanan offline (IndexedDB).
   return (
-    <SavedCardsClient
-      sampleCards={sampleCards}
-      authenticated={Boolean(user)}
-    />
+    <SavedCardsClient sampleCards={[]} authenticated={Boolean(user)} />
   );
 }
 
