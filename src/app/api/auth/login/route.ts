@@ -11,7 +11,11 @@ const loginSchema = z.object({
 
 export async function POST(request: Request) {
   const ip = getClientIp(request);
-  const limit = checkRateLimit(`login:${ip}`, 5, 15 * 60 * 1000);
+  // Bila DEMO_RATE_LIMIT_OFF=1, batas laju login dimatikan (hanya untuk demo/uji).
+  const rateLimitOn = process.env.DEMO_RATE_LIMIT_OFF !== "1";
+  const limit = rateLimitOn
+    ? checkRateLimit(`login:${ip}`, 5, 15 * 60 * 1000)
+    : { allowed: true, retryAfterSec: 0 };
   if (!limit.allowed) {
     return problemJson(
       429,

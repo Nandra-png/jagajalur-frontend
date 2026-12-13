@@ -19,8 +19,12 @@ export function LoginForm({
   nextPath,
 }: LoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState("pengelola.uji@jagajalur.test");
-  const [password, setPassword] = useState("sandi-uji-demo");
+  const [email, setEmail] = useState(
+    process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "uji-gerbang@contoh.test"
+  );
+  const [password, setPassword] = useState(
+    process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "demo-uji-jagajalur-2026"
+  );
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement | null>(null);
@@ -81,7 +85,7 @@ export function LoginForm({
           name="email"
           autoComplete="username"
           spellCheck={false}
-          placeholder="pengelola.uji@jagajalur.test…"
+          placeholder="uji-gerbang@contoh.test…"
           value={email}
           onChange={(e) => {
             setEmail(e.target.value);
@@ -121,8 +125,8 @@ export function LoginForm({
       <div className={styles.testBox}>
         <span>Akun uji tersedia:</span>
         <div className={styles.testCreds}>
-          <span className="mono">pengelola.uji@jagajalur.test</span>
-          <span className="mono">sandi-uji-demo</span>
+          <span className="mono">{process.env.NEXT_PUBLIC_DEMO_EMAIL ?? "uji-gerbang@contoh.test"}</span>
+          <span className="mono">{process.env.NEXT_PUBLIC_DEMO_PASSWORD ?? "demo-uji-jagajalur-2026"}</span>
         </div>
       </div>
     </Card>
