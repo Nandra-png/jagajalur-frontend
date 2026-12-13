@@ -417,6 +417,8 @@ export async function getKartuDataByCode(
 interface WireImpactRow {
   gate_id: string;
   name: string;
+  volcano_name?: string | null;
+  province?: string | null;
   decisions_today: string;
   trips_today: string;
   trips_on_trail: string;
@@ -456,7 +458,8 @@ export async function getImpactSummary(): Promise<ImpactResponse> {
         const gate = byId.get(String(r.gate_id));
         return {
           id: String(r.gate_id),
-          volcanoName: gate?.volcanoName ?? r.name,
+          // Newer deployments send volcano_name; older ones only the gate name.
+          volcanoName: r.volcano_name ?? gate?.volcanoName ?? r.name,
           gateName: gate?.gateName ?? r.name,
           decisionSummary:
             Number(r.decisions_today ?? 0) > 0
