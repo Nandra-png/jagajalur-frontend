@@ -2,6 +2,10 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { backendFetch, problemOf } from "@/lib/backend";
 import { problemJson } from "@/lib/http";
+import { getSessionUser } from "@/lib/session";
+import { backendEnabled, updateTripStatus } from "@/lib/backend/source";
+import { updateTripStatus as updateDemoTripStatus } from "@/lib/store";
+import type { TripStatus } from "@/lib/types";
 
 const statusSchema = z.object({
   status: z.enum(["naik", "turun", "batal"]),
@@ -24,6 +28,9 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  const result = backendEnabled()
+    ? await updateTripStatus(id, parsed.data.status as TripStatus)
+    : updateDemoTripStatus(id, parsed.data.status);
   const tripId = Number(id);
   if (!Number.isInteger(tripId) || tripId <= 0) {
     return problemJson(404, "Rombongan tidak ditemukan", `Rombongan ${id} tidak terdaftar.`);

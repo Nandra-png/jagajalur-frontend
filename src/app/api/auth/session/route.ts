@@ -1,4 +1,7 @@
 import { NextResponse } from "next/server";
+import { getSessionUser } from "@/lib/session";
+import { backendEnabled, getSessionInfo } from "@/lib/backend/source";
+import { getActiveUnackedAlert, listGateSummaries } from "@/lib/store";
 import { cookies } from "next/headers";
 import { backendFetch, BACKEND_SESSION_COOKIE } from "@/lib/backend";
 
@@ -8,6 +11,18 @@ import { backendFetch, BACKEND_SESSION_COOKIE } from "@/lib/backend";
  * yang bisa memverifikasinya).
  */
 export async function GET() {
+  const user = await getSessionUser();
+
+  if (backendEnabled()) {
+    const info = await getSessionInfo();
+    return NextResponse.json(
+      {
+        authenticated: info.authenticated,
+        user: info.user,
+        gateCount: info.gateCount,
+        pendingCount: info.pendingCount,
+        activeAlert: null,
+      },
   const store = await cookies();
   const session = store.get(BACKEND_SESSION_COOKIE)?.value ?? null;
 
@@ -18,6 +33,9 @@ export async function GET() {
     );
   }
 
+  const gates = listGateSummaries();
+  const pendingCount = gates.filter((g) => g.perlu_diperiksa).length;
+  const activeAlert = getActiveUnackedAlert();
   const probe = await backendFetch("/api/gates/1/board", { cookie: session });
 
   if (probe.status === 401 || probe.status === 403) {

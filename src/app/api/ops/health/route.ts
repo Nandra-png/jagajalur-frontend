@@ -2,6 +2,9 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { BACKEND_SESSION_COOKIE, backendFetch } from "@/lib/backend";
 import { problemJson } from "@/lib/http";
+import { getSessionUser } from "@/lib/session";
+import { backendEnabled, getOpsHealth } from "@/lib/backend/source";
+import { getOpsHealth as getDemoOps } from "@/lib/store";
 import { toOpsHealth } from "@/lib/backend-adapter";
 
 export async function GET() {
@@ -10,6 +13,11 @@ export async function GET() {
     return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
   }
 
+  const health = backendEnabled() ? await getOpsHealth() : getDemoOps();
+
+  return NextResponse.json(health, {
+    headers: { "Cache-Control": "no-store" },
+  });
   const result = await backendFetch("/api/ops/health");
   if (result.status === 401) {
     return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");

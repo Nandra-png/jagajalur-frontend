@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,6 +25,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { Toast } from "@/components/ui/Toast";
 import { decisionOptionLabel, formatKm } from "@/lib/format";
+import { basisChanged, makeDecisionBasis, type DecisionBasis } from "@/lib/decision-basis";
 import type { DecisionType, GateBoardResponse, TripRecord } from "@/lib/types";
 import styles from "./GateBoard.module.css";
 
@@ -89,11 +90,17 @@ export function GateBoardClient({
     ""
   );
   const [selectedPoiId, setSelectedPoiId] = useState("");
+  // Snapshot of the recommendation the manager actually read. The POST sends this,
+  // not the freshly polled board, so a silent refresh cannot rebind the decision.
+  const [decisionBasis, setDecisionBasis] = useState<DecisionBasis | null>(null);
   const [formErr, setFormErr] = useState("");
   const [conflictMsg, setConflictMsg] = useState("");
   const [savingDecision, setSavingDecision] = useState(false);
   const [updatingTripId, setUpdatingTripId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Guards against a stale poll landing after a newer request or a save.
+  const reqIdRef = useRef(0);
+  const [lastSyncFailedAt, setLastSyncFailedAt] = useState<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -106,6 +113,7 @@ export function GateBoardClient({
   }, [toast]);
 
   const refreshBoard = useCallback(async () => {
+    const myReq = ++reqIdRef.current;
     try {
       const res = await fetch(`/api/gates/${board.gate.id}/board`, {
         cache: "no-store",
@@ -116,20 +124,34 @@ export function GateBoardClient({
       }
       if (res.ok) {
         const next = (await res.json()) as GateBoardResponse;
+        // A poll that started before a save must not overwrite the saved state.
+        if (myReq !== reqIdRef.current) return;
+        setLastSyncFailedAt(null);
+        // A silent refresh must not rebind a decision the manager already started.
+        if (basisChanged(decisionBasis, next)) {
+          setSelectedDecision("");
+          setSelectedPoiId("");
+          setDecisionBasis(null);
+          setConflictMsg(
+            "Rekomendasi atau status berubah. Periksa ulang sebelum memutuskan."
+          );
+        }
         setBoard(next);
       }
     } catch {
-      // Keep last known board on transient network failure
+      // Network failure: keep the last board but stop claiming it is current.
+      setLastSyncFailedAt(Date.now());
     }
-  }, [board.gate.id, router]);
+  }, [board.gate.id, router, decisionBasis]);
 
-  // Poll every 30 seconds per PRD §8
+  // Poll every 30 seconds, paused while a decision is being saved.
   useEffect(() => {
+    if (savingDecision) return;
     const id = setInterval(() => {
       void refreshBoard();
     }, 30_000);
     return () => clearInterval(id);
-  }, [refreshBoard]);
+  }, [refreshBoard, savingDecision]);
 
   async function handleSaveDecision(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -147,12 +169,14 @@ export function GateBoardClient({
 
     setSavingDecision(true);
     try {
+      // Bind the decision to what the manager read, not to the last silent poll.
+      const basis = decisionBasis ?? makeDecisionBasis(board);
       const res = await fetch(`/api/gates/${board.gate.id}/checks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          zone_id: board.rekomendasi.id,
-          level_seen: board.gate.level,
+          zone_id: basis.zoneId,
+          level_seen: basis.level,
           decision: selectedDecision,
           open_until_poi_id:
             selectedDecision === "buka_sampai" ? selectedPoiId : null,
@@ -188,6 +212,7 @@ export function GateBoardClient({
       setBoard(data.board);
       setSelectedDecision("");
       setSelectedPoiId("");
+      setDecisionBasis(null);
       showToast("Keputusan tersimpan.");
     } catch {
       setFormErr("Gagal menghubungi server. Coba simpan kembali.");
@@ -212,7 +237,27 @@ export function GateBoardClient({
             nextStatus === "turun" ? "sudah turun" : "sedang naik"
           }.`
         );
+        return;
       }
+
+      if (res.status === 401) {
+        router.push(`/masuk?next=/papan/${board.gate.id}`);
+        return;
+      }
+
+      // Never leave the operator thinking the change landed when it did not.
+      const errBody = (await res.json().catch(() => null)) as {
+        detail?: string;
+      } | null;
+      showToast(
+        errBody?.detail ??
+          `Gagal menandai ${trip.bookingCode}. Status belum berubah.`
+      );
+      await refreshBoard();
+    } catch {
+      showToast(
+        `Tidak dapat menghubungi server. Status ${trip.bookingCode} belum berubah.`
+      );
     } finally {
       setUpdatingTripId(null);
     }
@@ -227,6 +272,67 @@ export function GateBoardClient({
     (p) => p.km > 0 && p.km < board.gate.totalKm
   );
   const activeTripCount = board.trips.filter((t) => t.status !== "turun").length;
+
+  // Roving focus for the two radiogroups: arrows move the choice, Tab moves out.
+  function moveChoice<T>(
+    options: readonly T[],
+    current: T,
+    delta: number
+  ): T | undefined {
+    if (options.length === 0) return undefined;
+    const idx = options.indexOf(current);
+    const next = (idx + delta + options.length) % options.length;
+    return options[next];
+  }
+
+  function handleDecisionKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const delta =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (delta === 0) return;
+    e.preventDefault();
+    const next = moveChoice(decisionOptions, selectedDecision || decisionOptions[0], delta);
+    if (!next) return;
+    setSelectedDecision(next);
+    setDecisionBasis(makeDecisionBasis(board));
+    if (next !== "buka_sampai") setSelectedPoiId("");
+    setFormErr("");
+    const group = e.currentTarget.parentElement;
+    const label = decisionOptionLabel(next);
+    requestAnimationFrame(() => {
+      group
+        ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        .forEach((el) => {
+          if (el.textContent?.trim() === label) el.focus();
+        });
+    });
+  }
+
+  function handlePoiKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const delta =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (delta === 0 || midPois.length === 0) return;
+    e.preventDefault();
+    const ids = midPois.map((p) => p.id);
+    const next = moveChoice(ids, selectedPoiId || ids[0], delta);
+    if (!next) return;
+    setSelectedPoiId(next);
+    const group = e.currentTarget.parentElement;
+    requestAnimationFrame(() => {
+      group
+        ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        .forEach((el) => {
+          if (el.dataset.poiId === next) el.focus();
+        });
+    });
+  }
   const petaCanvas = useMemo(
     () => (board.peta ? buildPetaCanvas(board.peta) : null),
     [board.peta]
@@ -256,12 +362,16 @@ export function GateBoardClient({
           <span className={styles.freshLong}>
             {board.is_stale
               ? `Data belum diperbarui sejak ${freshTime} WIB`
-              : `Data MAGMA per ${board.dataTimeWib} WIB · dicek tiap 2 menit`}
+              : board.dataSource === "contoh"
+                ? "Data contoh · bukan data MAGMA"
+                : `Data MAGMA per ${board.dataTimeWib} WIB`}
           </span>
           <span className={styles.freshShort}>
             {board.is_stale
               ? `Basi sejak ${freshTime} WIB`
-              : `Data MAGMA per ${board.dataTimeWib} WIB`}
+              : board.dataSource === "contoh"
+                ? "Data contoh"
+                : `Data MAGMA per ${board.dataTimeWib} WIB`}
           </span>
         </span>
       </div>
@@ -276,6 +386,7 @@ export function GateBoardClient({
               level={board.gate.level}
               label={board.gate.levelLabel}
               isStale={board.is_stale}
+              isSimulated={board.gate.levelSimulated}
             />
 
             {!hasTrail ? (
@@ -292,13 +403,10 @@ export function GateBoardClient({
                 <Button
                   variant="secondary"
                   className={styles.uploadBtn}
-                  onClick={() =>
-                    showToast(
-                      "Fitur P1: pengelola mengunggah GPX lewat POST /api/gates/{id}/trails."
-                    )
-                  }
+                  disabled
+                  title="Belum tersedia"
                 >
-                  Unggah garis jalur
+                  Unggah GPX (belum tersedia)
                 </Button>
               </>
             ) : board.trailCheck.hasZoneDistance &&
@@ -344,17 +452,17 @@ export function GateBoardClient({
                 <div className={styles.emptyMap}>
                   Peta tampil setelah garis jalur gerbang ini diunggah.
                 </div>
-                <div className={styles.emptyLegend} aria-hidden="true">
+                <div className={styles.emptyLegend}>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchZone} />
+                    <i className={styles.swatchZone} aria-hidden="true" />
                     Zona dari teks rekomendasi
                   </span>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchTrail} />
+                    <i className={styles.swatchTrail} aria-hidden="true" />
                     Jalur uji, bukan jalur resmi
                   </span>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchCut} />
+                    <i className={styles.swatchCut} aria-hidden="true" />
                     Bagian jalur di zona
                   </span>
                 </div>
@@ -399,6 +507,14 @@ export function GateBoardClient({
             <h2 id="heading-keputusan">Keputusan hari ini</h2>
 
             <div className={styles.stateBlock}>
+              {lastSyncFailedAt ? (
+                <StatusBanner tone="offline">
+                  <span>
+                    <strong>Gagal memperbarui.</strong> Data di layar ini bisa
+                    sudah berubah; sambungkan ulang lalu muat papan.
+                  </span>
+                </StatusBanner>
+              ) : null}
               {board.perlu_diperiksa ? (
                 <StatusBanner tone="need">
                   <span>
@@ -444,6 +560,8 @@ export function GateBoardClient({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      tabIndex={isSelected || (!selectedDecision && opt === decisionOptions[0]) ? 0 : -1}
+                      onKeyDown={handleDecisionKeyDown}
                       className={[
                         styles.choiceBtn,
                         isSelected ? styles.choiceActive : "",
@@ -452,6 +570,7 @@ export function GateBoardClient({
                         .join(" ")}
                       onClick={() => {
                         setSelectedDecision(opt);
+                        setDecisionBasis(makeDecisionBasis(board));
                         if (opt !== "buka_sampai") setSelectedPoiId("");
                         setFormErr("");
                       }}
@@ -485,6 +604,9 @@ export function GateBoardClient({
                         type="button"
                         role="radio"
                         aria-checked={isSelected}
+                        data-poi-id={poi.id}
+                        tabIndex={isSelected || (!selectedPoiId && poi.id === midPois[0]?.id) ? 0 : -1}
+                        onKeyDown={handlePoiKeyDown}
                         className={[
                           styles.poiBtn,
                           isSelected ? styles.poiActive : "",
@@ -575,6 +697,10 @@ export function GateBoardClient({
 
                       <div className={styles.tripInfo}>
                         <Link
+                          // The card code is the access token printed on the paper card,
+                          // so it is not a secret from the manager: the board itself
+                          // requires a session. /k/* stays public because a trekker
+                          // scans the QR with no account.
                           href={`/k/${trip.cardCode}`}
                           className={styles.tripCodeLink}
                           translate="no"
@@ -590,7 +716,7 @@ export function GateBoardClient({
                                 strokeWidth={2}
                                 aria-hidden="true"
                               />
-                              bisa SMS
+                              nomor tersimpan
                             </span>
                           ) : (
                             <span

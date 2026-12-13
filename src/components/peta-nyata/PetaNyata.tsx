@@ -79,8 +79,21 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
       map.once('load', tutupAtrib); map.once('idle', tutupAtrib);
       mapRef.current = map;
       let dimuat = false;
-      const tunda = setTimeout(() => { if (!dimuat) setGagal('jaringan'); }, 12000);
-      map.on('error', () => { if (!dimuat) { clearTimeout(tunda); setGagal('jaringan'); } });
+      let tileErrors = 0;
+      const gagalTotal = () => {
+        // Release the WebGL context and listeners before the component unmounts,
+        // otherwise a single bad tile leaks a whole MapLibre instance.
+        try { map?.remove(); } catch { /* already gone */ }
+        mapRef.current = null;
+        setGagal('jaringan');
+      };
+      const tunda = setTimeout(() => { if (!dimuat) gagalTotal(); }, 12000);
+      map.on('error', () => {
+        if (dimuat) return;
+        tileErrors += 1;
+        // One 404 tile is not a broken map; three in a row is.
+        if (tileErrors >= 3) { clearTimeout(tunda); gagalTotal(); }
+      });
       map.on('load', () => {
         dimuat = true; clearTimeout(tunda); if (!map) return;
         const firstSym = map.getStyle().layers.find((l) => l.type === 'symbol')?.id;

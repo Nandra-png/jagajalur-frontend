@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { getSessionUser } from "@/lib/session";
+import { backendEnabled, listGates } from "@/lib/backend/source";
+import { listGateSummaries } from "@/lib/store";
 import { BACKEND_SESSION_COOKIE, backendFetch } from "@/lib/backend";
 import type { BBoard } from "@/lib/backend-adapter";
 import { LoginForm } from "./LoginForm";
@@ -18,6 +21,9 @@ async function LoginContent({
 }: {
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
+  const [params, user] = await Promise.all([searchParams, getSessionUser()]);
+  const gates = backendEnabled() ? await listGates() : listGateSummaries();
+  const pendingCount = gates.filter((g) => g.perlu_diperiksa).length;
   const params = await searchParams;
   const store = await cookies();
   const authenticated = Boolean(store.get(BACKEND_SESSION_COOKIE));

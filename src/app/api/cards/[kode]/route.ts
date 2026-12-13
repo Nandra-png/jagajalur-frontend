@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { backendFetch } from "@/lib/backend";
 import { getClientIp, problemJson } from "@/lib/http";
 import { checkRateLimit } from "@/lib/session";
+import { backendEnabled, getCardByCode } from "@/lib/backend/source";
+import { getKartuApiByCode } from "@/lib/store";
 import { toCardPayload, toKartuData, type BCard } from "@/lib/backend-adapter";
 
 const CARD_CODE_REGEX = /^[A-Za-z0-9]{10}$/;
@@ -33,6 +35,10 @@ export async function GET(
 
   const result = await backendFetch(`/api/cards/${kode}`, { cookie: null });
 
+  const data = backendEnabled()
+    ? await getCardByCode(kode)
+    : getKartuApiByCode(kode, refresh);
+  if (!data) {
   if (result.status === 404) {
     return problemJson(
       404,

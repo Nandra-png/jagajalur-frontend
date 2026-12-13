@@ -2,6 +2,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/domain/AppShell";
 import { getSessionUser } from "@/lib/session";
+import { backendEnabled, getKartuDataByCode } from "@/lib/backend/source";
+import { getKartuApiByCode } from "@/lib/store";
+import { KartuRouteClient } from "./KartuRouteClient";
 import { backendFetch } from "@/lib/backend";
 import { toKartuData, type BCard, toBoard, type BBoard } from "@/lib/backend-adapter";
 import { KartuRouteClient, type ApiCard } from "./KartuRouteClient";
@@ -16,6 +19,10 @@ async function KartuLoader({
   params: Promise<{ kode: string }>;
 }) {
   const [{ kode }, user] = await Promise.all([params, getSessionUser()]);
+  // Both branches return the same shape: KartuData plus the "newer available" flag.
+  const initialCard = backendEnabled()
+    ? await getKartuDataByCode(kode)
+    : getKartuApiByCode(kode, false);
 
   // Kartu publik: tanpa sesi. Dibaca dari backend (bukan store in-memory).
   const result = await backendFetch(`/api/cards/${encodeURIComponent(kode)}`, {

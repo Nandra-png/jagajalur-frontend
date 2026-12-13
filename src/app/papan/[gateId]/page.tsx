@@ -4,6 +4,9 @@ import { cookies } from "next/headers";
 import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { getSessionUser } from "@/lib/session";
+import { backendEnabled, getGateBoard } from "@/lib/backend/source";
+import { getGateBoard as getDemoBoard } from "@/lib/store";
 import { BACKEND_SESSION_COOKIE, backendFetch } from "@/lib/backend";
 import { toBoard, toGateSummary, type BBoard } from "@/lib/backend-adapter";
 import { GateBoardClient } from "./GateBoardClient";
@@ -24,6 +27,8 @@ async function GateBoardLoader({
     redirect(`/masuk?next=/papan/${encodeURIComponent(gateId)}`);
   }
 
+  const board = backendEnabled() ? await getGateBoard(gateId) : getDemoBoard(gateId);
+  if (!board) {
   const gateNum = Number(gateId);
   if (!Number.isInteger(gateNum) || gateNum <= 0) {
     notFound();

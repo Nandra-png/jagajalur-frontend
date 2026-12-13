@@ -92,6 +92,7 @@ export function PilihGerbang({
 
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const wasOpenRef = useRef(false);
   const kbNavRef = useRef(false);
 
@@ -195,6 +196,41 @@ export function PilihGerbang({
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+
+  // aria-modal only tells the truth if focus actually stays inside the dialog.
+  useEffect(() => {
+    if (!open) return;
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+
+    const FOCUSABLE =
+      'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    const onKeyDown = (e: globalThis.KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const items = Array.from(
+        dialog.querySelectorAll<HTMLElement>(FOCUSABLE)
+      ).filter(
+        (el: HTMLElement) =>
+          el.offsetParent !== null || el === document.activeElement
+      );
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const active = document.activeElement;
+
+      if (e.shiftKey && (active === first || !dialog.contains(active))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (active === last || !dialog.contains(active))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    dialog.addEventListener("keydown", onKeyDown);
+    return () => dialog.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
   // Scroll keyboard-highlighted option into view
@@ -313,6 +349,7 @@ export function PilihGerbang({
             role="dialog"
             aria-modal="true"
             aria-labelledby="pk-heading"
+            ref={dialogRef}
           >
             <div className={styles.head}>
               <span className={styles.grab} aria-hidden="true" />

@@ -2,12 +2,16 @@ import crypto from "node:crypto";
 
 const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
-function getKeyMaterial(envName: string, devSeed: string): Buffer {
+const KEY_MIN_LENGTH = 16;
+
+function getKeyMaterial(envName: string): Buffer {
   const raw = process.env[envName];
-  if (raw && raw.length >= 16) {
-    return crypto.createHash("sha256").update(raw).digest();
+  if (!raw || raw.length < KEY_MIN_LENGTH) {
+    throw new Error(
+      `${envName} wajib diisi, minimal ${KEY_MIN_LENGTH} karakter.`
+    );
   }
-  return crypto.createHash("sha256").update(devSeed).digest();
+  return crypto.createHash("sha256").update(raw).digest();
 }
 
 export function generateCode(length = 10): string {
@@ -45,14 +49,8 @@ export interface EncryptedPhone {
 }
 
 export function encryptPhone(normalizedPhone: string): EncryptedPhone {
-  const encKey = getKeyMaterial(
-    "PHONE_ENC_KEY",
-    "jagajalur-dev-phone-enc-key-only"
-  );
-  const hmacKey = getKeyMaterial(
-    "PHONE_HMAC_KEY",
-    "jagajalur-dev-phone-hmac-key-only"
-  );
+  const encKey = getKeyMaterial("PHONE_ENC_KEY");
+  const hmacKey = getKeyMaterial("PHONE_HMAC_KEY");
 
   const iv = crypto.randomBytes(12);
   const cipher = crypto.createCipheriv("aes-256-gcm", encKey, iv);
