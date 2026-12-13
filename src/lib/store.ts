@@ -80,13 +80,6 @@ interface StoreState {
   quotaUsedToday: number;
 }
 
-const DEMO_USERS: Record<string, { password: string; orgName: string }> = {
-  "pengelola.uji@jagajalur.test": {
-    password: "sandi-uji-demo",
-    orgName: "Pengelola Gerbang Uji JagaJalur",
-  },
-};
-
 const EXTRA_GATES: Array<[string, string, string, string, VolcanoLevel]> = [
   ["RIN-SBL", "G. Rinjani", "Sembalun", "NTB", 1],
   ["RIN-SNR", "G. Rinjani", "Senaru", "NTB", 1],
@@ -729,18 +722,6 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
     cut,
     contours,
   };
-}
-
-export function verifyCredentials(
-  email: string,
-  password: string
-): { email: string; orgName: string } | null {
-  const normalized = email.trim().toLowerCase();
-  const user = DEMO_USERS[normalized];
-  if (!user || user.password !== password) {
-    return null;
-  }
-  return { email: normalized, orgName: user.orgName };
 }
 
 export function listGateSummaries(): GateSummary[] {

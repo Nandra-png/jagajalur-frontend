@@ -6,7 +6,7 @@ import {
   createSessionToken,
   SESSION_COOKIE_NAME,
 } from "@/lib/session";
-import { verifyCredentials } from "@/lib/store";
+import { verifyCredentials } from "@/lib/auth/users.server";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
