@@ -1,15 +1,25 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { BACKEND_SESSION_COOKIE, backendFetch } from "@/lib/backend";
 import { problemJson } from "@/lib/http";
-import { getSessionUser } from "@/lib/session";
-import { getOpsHealth } from "@/lib/store";
+import { toOpsHealth } from "@/lib/backend-adapter";
 
 export async function GET() {
-  const user = await getSessionUser();
-  if (!user) {
+  const store = await cookies();
+  if (!store.get(BACKEND_SESSION_COOKIE)) {
     return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
   }
 
-  return NextResponse.json(getOpsHealth(), {
-    headers: { "Cache-Control": "no-store" },
-  });
+  const result = await backendFetch("/api/ops/health");
+  if (result.status === 401) {
+    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
+  }
+  if (!result.ok) {
+    return problemJson(result.status, "Gagal memuat kesehatan layanan", "Backend menolak permintaan.");
+  }
+
+  return NextResponse.json(
+    toOpsHealth(result.data as Parameters<typeof toOpsHealth>[0]),
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

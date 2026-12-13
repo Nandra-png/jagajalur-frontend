@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { Hover3D } from "@/components/ui/Hover3D";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
-import { getActiveUnackedAlert, getImpactSummary } from "@/lib/store";
+import { backendFetch } from "@/lib/backend";
+import { toImpact } from "@/lib/backend-adapter";
 import styles from "./Dampak.module.css";
 
 export const metadata: Metadata = {
@@ -15,11 +16,15 @@ export const metadata: Metadata = {
 
 async function DampakLoader() {
   const user = await getSessionUser();
-  const impact = getImpactSummary();
-  const activeAlert = user ? getActiveUnackedAlert() : null;
+  const result = await backendFetch("/api/impact");
+  const impact = toImpact(
+    result.ok
+      ? (result.data as Parameters<typeof toImpact>[0])
+      : { gates: [] }
+  );
 
   return (
-    <AppShell authenticated={Boolean(user)} activeAlert={activeAlert}>
+    <AppShell authenticated={Boolean(user)} activeAlert={null}>
       <div className={styles.header}>
         <h1>Dampak hari ini</h1>
         <p className="muted">

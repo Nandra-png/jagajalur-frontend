@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
-import { getSessionUser } from "@/lib/session";
+import { cookies } from "next/headers";
+import { BACKEND_SESSION_COOKIE } from "@/lib/backend";
 
 async function HomeRedirect() {
-  const user = await getSessionUser();
-  if (user) {
-    redirect("/papan/SMR");
+  const store = await cookies();
+  if (store.get(BACKEND_SESSION_COOKIE)) {
+    redirect("/papan/1");
   }
   redirect("/masuk");
   return null;
