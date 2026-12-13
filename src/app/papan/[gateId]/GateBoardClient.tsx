@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -98,6 +98,9 @@ export function GateBoardClient({
   const [savingDecision, setSavingDecision] = useState(false);
   const [updatingTripId, setUpdatingTripId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  // Guards against a stale poll landing after a newer request or a save.
+  const reqIdRef = useRef(0);
+  const [lastSyncFailedAt, setLastSyncFailedAt] = useState<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -110,6 +113,7 @@ export function GateBoardClient({
   }, [toast]);
 
   const refreshBoard = useCallback(async () => {
+    const myReq = ++reqIdRef.current;
     try {
       const res = await fetch(`/api/gates/${board.gate.id}/board`, {
         cache: "no-store",
@@ -120,6 +124,9 @@ export function GateBoardClient({
       }
       if (res.ok) {
         const next = (await res.json()) as GateBoardResponse;
+        // A poll that started before a save must not overwrite the saved state.
+        if (myReq !== reqIdRef.current) return;
+        setLastSyncFailedAt(null);
         // A silent refresh must not rebind a decision the manager already started.
         if (basisChanged(decisionBasis, next)) {
           setSelectedDecision("");
@@ -132,17 +139,19 @@ export function GateBoardClient({
         setBoard(next);
       }
     } catch {
-      // Keep last known board on transient network failure
+      // Network failure: keep the last board but stop claiming it is current.
+      setLastSyncFailedAt(Date.now());
     }
   }, [board.gate.id, router, decisionBasis]);
 
-  // Poll every 30 seconds per PRD §8
+  // Poll every 30 seconds, paused while a decision is being saved.
   useEffect(() => {
+    if (savingDecision) return;
     const id = setInterval(() => {
       void refreshBoard();
     }, 30_000);
     return () => clearInterval(id);
-  }, [refreshBoard]);
+  }, [refreshBoard, savingDecision]);
 
   async function handleSaveDecision(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -498,6 +507,14 @@ export function GateBoardClient({
             <h2 id="heading-keputusan">Keputusan hari ini</h2>
 
             <div className={styles.stateBlock}>
+              {lastSyncFailedAt ? (
+                <StatusBanner tone="offline">
+                  <span>
+                    <strong>Gagal memperbarui.</strong> Data di layar ini bisa
+                    sudah berubah; sambungkan ulang lalu muat papan.
+                  </span>
+                </StatusBanner>
+              ) : null}
               {board.perlu_diperiksa ? (
                 <StatusBanner tone="need">
                   <span>
@@ -680,6 +697,10 @@ export function GateBoardClient({
 
                       <div className={styles.tripInfo}>
                         <Link
+                          // The card code is the access token printed on the paper card,
+                          // so it is not a secret from the manager: the board itself
+                          // requires a session. /k/* stays public because a trekker
+                          // scans the QR with no account.
                           href={`/k/${trip.cardCode}`}
                           className={styles.tripCodeLink}
                           translate="no"
