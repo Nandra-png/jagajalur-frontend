@@ -78,6 +78,10 @@ interface StoreState {
   isStale: boolean;
   staleSinceWib: string | null;
   quotaUsedToday: number;
+  /** Where the hazard data came from. "contoh" means the in-memory demo seed. */
+  dataSource: "contoh" | "magma";
+  /** ISO timestamp of the last successful upstream fetch, null when seeded. */
+  lastFetchedAtIso: string | null;
 }
 
 const EXTRA_GATES: Array<[string, string, string, string, VolcanoLevel]> = [
@@ -481,7 +485,9 @@ function buildInitialState(): StoreState {
     },
   ];
 
-  const dataTimeWib = "12.58";
+  // Seed data is illustrative only: it carries no upstream capture time.
+  const DEMO_SEED_TIME_WIB = "12.58";
+  const dataSource: StoreState["dataSource"] = "contoh";
 
   // Frozen card snapshots record the exact data time when the card was created (CHANGELOG #8)
   const cards: Record<string, TripCardPayload> = {
@@ -585,10 +591,12 @@ function buildInitialState(): StoreState {
     cards,
     alerts: [],
     logs,
-    dataTimeWib,
+    dataTimeWib: DEMO_SEED_TIME_WIB,
     isStale: false,
     staleSinceWib: null,
     quotaUsedToday: 612,
+    dataSource,
+    lastFetchedAtIso: null,
   };
 }
 
@@ -967,6 +975,7 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
       : store.dataTimeWib,
     is_stale: store.isStale,
     staleSinceWib: store.staleSinceWib,
+    dataSource: store.dataSource,
   };
 }
 

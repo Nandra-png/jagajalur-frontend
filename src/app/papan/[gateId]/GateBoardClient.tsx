@@ -256,12 +256,16 @@ export function GateBoardClient({
           <span className={styles.freshLong}>
             {board.is_stale
               ? `Data belum diperbarui sejak ${freshTime} WIB`
-              : `Data MAGMA per ${board.dataTimeWib} WIB · dicek tiap 2 menit`}
+              : board.dataSource === "contoh"
+                ? "Data contoh · bukan data MAGMA"
+                : `Data MAGMA per ${board.dataTimeWib} WIB`}
           </span>
           <span className={styles.freshShort}>
             {board.is_stale
               ? `Basi sejak ${freshTime} WIB`
-              : `Data MAGMA per ${board.dataTimeWib} WIB`}
+              : board.dataSource === "contoh"
+                ? "Data contoh"
+                : `Data MAGMA per ${board.dataTimeWib} WIB`}
           </span>
         </span>
       </div>
