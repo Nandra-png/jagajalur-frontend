@@ -180,10 +180,11 @@ export interface GateBoardResponse {
     emergencyContact: string;
     level: VolcanoLevel;
     levelLabel: string;
+    levelSimulated: boolean;
     hasTrail: boolean;
     isSample: boolean;
     totalKm: number;
-    summit: LngLat;
+    summit: LngLat | null;
     trailCoords: LngLat[];
     pois: TrailPoi[];
   };

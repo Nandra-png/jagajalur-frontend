@@ -33,10 +33,20 @@ export function problemJson(
   });
 }
 
+/**
+ * Client address used as a rate-limit key.
+ *
+ * Forwarded headers are attacker-controlled unless a proxy in front of the app
+ * sets them, so they are only read when TRUSTED_PROXY=1 is declared. Without
+ * that, every caller shares one bucket rather than being spoofable per request.
+ */
 export function getClientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) {
-    return forwarded.split(",")[0]?.trim() || "127.0.0.1";
+  if (process.env.TRUSTED_PROXY === "1") {
+    const forwarded = request.headers.get("x-forwarded-for");
+    if (forwarded) {
+      return forwarded.split(",")[0]?.trim() || "127.0.0.1";
+    }
+    return request.headers.get("x-real-ip") ?? "127.0.0.1";
   }
-  return request.headers.get("x-real-ip") ?? "127.0.0.1";
+  return "127.0.0.1";
 }

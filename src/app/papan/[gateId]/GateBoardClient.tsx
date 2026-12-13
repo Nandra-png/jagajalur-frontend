@@ -228,7 +228,27 @@ export function GateBoardClient({
             nextStatus === "turun" ? "sudah turun" : "sedang naik"
           }.`
         );
+        return;
       }
+
+      if (res.status === 401) {
+        router.push(`/masuk?next=/papan/${board.gate.id}`);
+        return;
+      }
+
+      // Never leave the operator thinking the change landed when it did not.
+      const errBody = (await res.json().catch(() => null)) as {
+        detail?: string;
+      } | null;
+      showToast(
+        errBody?.detail ??
+          `Gagal menandai ${trip.bookingCode}. Status belum berubah.`
+      );
+      await refreshBoard();
+    } catch {
+      showToast(
+        `Tidak dapat menghubungi server. Status ${trip.bookingCode} belum berubah.`
+      );
     } finally {
       setUpdatingTripId(null);
     }
@@ -296,6 +316,7 @@ export function GateBoardClient({
               level={board.gate.level}
               label={board.gate.levelLabel}
               isStale={board.is_stale}
+              isSimulated={board.gate.levelSimulated}
             />
 
             {!hasTrail ? (
@@ -312,13 +333,10 @@ export function GateBoardClient({
                 <Button
                   variant="secondary"
                   className={styles.uploadBtn}
-                  onClick={() =>
-                    showToast(
-                      "Fitur P1: pengelola mengunggah GPX lewat POST /api/gates/{id}/trails."
-                    )
-                  }
+                  disabled
+                  title="Belum tersedia"
                 >
-                  Unggah garis jalur
+                  Unggah GPX (belum tersedia)
                 </Button>
               </>
             ) : board.trailCheck.hasZoneDistance &&
@@ -611,7 +629,7 @@ export function GateBoardClient({
                                 strokeWidth={2}
                                 aria-hidden="true"
                               />
-                              bisa SMS
+                              nomor tersimpan
                             </span>
                           ) : (
                             <span

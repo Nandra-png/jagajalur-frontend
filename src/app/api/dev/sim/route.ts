@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { problemJson } from "@/lib/http";
+import { getSessionUser } from "@/lib/session";
 import {
   resetStore,
   setStoreStale,
@@ -30,10 +31,17 @@ const simSchema = z.discriminatedUnion("action", [
 ]);
 
 export async function POST(request: Request) {
+  // Simulation is a development tool: it needs a development build AND a signed-in
+  // manager. DEMO_MODE alone is not enough, or a public demo instance would let any
+  // visitor reset the store or raise a volcano level.
   const allowed =
-    process.env.DEMO_MODE === "1" || process.env.NODE_ENV !== "production";
+    process.env.NODE_ENV !== "production" || process.env.DEMO_MODE === "1";
   if (!allowed) {
     return problemJson(404, "Tidak tersedia", "Endpoint simulasi tidak aktif.");
+  }
+  const user = await getSessionUser();
+  if (!user) {
+    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
   }
 
   let body: unknown;

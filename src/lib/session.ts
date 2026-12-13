@@ -91,6 +91,7 @@ export async function getSessionUser(): Promise<SessionUser | null> {
 
 // Simple in-memory sliding-window rate limiter (5 attempts / 15 min per IP for login; 30/min for cards)
 const rateBuckets = new Map<string, number[]>();
+const MAX_RATE_BUCKETS = 10_000;
 
 export function checkRateLimit(
   bucketKey: string,
@@ -110,5 +111,18 @@ export function checkRateLimit(
 
   entries.push(now);
   rateBuckets.set(bucketKey, entries);
+
+  // Keep the map bounded: drop empty buckets, then the oldest keys.
+  if (rateBuckets.size > MAX_RATE_BUCKETS) {
+    for (const [key, times] of rateBuckets) {
+      if (times.length === 0) rateBuckets.delete(key);
+    }
+    while (rateBuckets.size > MAX_RATE_BUCKETS) {
+      const oldestKey = rateBuckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      rateBuckets.delete(oldestKey);
+    }
+  }
+
   return { allowed: true, retryAfterSec: 0 };
 }

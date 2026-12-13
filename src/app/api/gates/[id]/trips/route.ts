@@ -2,6 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
+import { formatTodayIso } from "@/lib/format";
+import { validateTripDates } from "@/lib/trip-dates";
 import { registerTrip, toKartuData } from "@/lib/store";
 
 const tripSchema = z.object({
@@ -58,6 +60,21 @@ export async function POST(
   }
 
   const { id } = await context.params;
+  const todayIso = formatTodayIso();
+  const dateError = validateTripDates(
+    parsed.data.start_date,
+    parsed.data.end_date,
+    todayIso
+  );
+  if (dateError) {
+    return problemJson(
+      400,
+      "Tanggal tidak valid",
+      "Periksa kembali tanggal naik dan turun.",
+      { fieldErrors: dateError }
+    );
+  }
+
   const result = registerTrip({
     gateId: id,
     bookingCode: parsed.data.booking_code,

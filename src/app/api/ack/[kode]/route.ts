@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { problemJson } from "@/lib/http";
+import { getClientIp, problemJson } from "@/lib/http";
+import { checkRateLimit } from "@/lib/session";
 import { ackAlertByCode, getAlertByCode } from "@/lib/store";
 
 const ACK_CODE_REGEX = /^[A-Za-z0-9]{10}$/;
@@ -34,9 +35,21 @@ export async function GET(
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ kode: string }> }
 ) {
+  const ip = getClientIp(request);
+  const limit = checkRateLimit(`ack:${ip}`, 10, 60 * 1000);
+  if (!limit.allowed) {
+    return problemJson(
+      429,
+      "Terlalu banyak konfirmasi",
+      "Coba lagi beberapa saat lagi.",
+      undefined,
+      { "Retry-After": String(limit.retryAfterSec) }
+    );
+  }
+
   const { kode } = await context.params;
   if (!ACK_CODE_REGEX.test(kode)) {
     return problemJson(
