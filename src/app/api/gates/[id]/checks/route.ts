@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
-import { saveGateDecision } from "@/lib/store";
+import { backendEnabled, saveGateDecision } from "@/lib/backend/source";
+import { saveGateDecision as saveDemoDecision } from "@/lib/store";
 import type { VolcanoLevel } from "@/lib/types";
 
 const checkSchema = z.object({
@@ -39,14 +40,24 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const result = saveGateDecision({
-    gateId: id,
-    zoneId: parsed.data.zone_id,
-    levelSeen: parsed.data.level_seen as VolcanoLevel,
-    decision: parsed.data.decision,
-    openUntilPoiId: parsed.data.open_until_poi_id,
-    note: parsed.data.note,
-  });
+  const useBackend = backendEnabled();
+  const result = useBackend
+    ? await saveGateDecision({
+        gateId: id,
+        zoneId: parsed.data.zone_id,
+        levelSeen: parsed.data.level_seen as VolcanoLevel,
+        decision: parsed.data.decision,
+        openUntilPoiId: parsed.data.open_until_poi_id,
+        note: parsed.data.note,
+      })
+    : saveDemoDecision({
+        gateId: id,
+        zoneId: parsed.data.zone_id,
+        levelSeen: parsed.data.level_seen as VolcanoLevel,
+        decision: parsed.data.decision,
+        openUntilPoiId: parsed.data.open_until_poi_id,
+        note: parsed.data.note,
+      });
 
   if (!result.ok) {
     return problemJson(

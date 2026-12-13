@@ -5,7 +5,8 @@ import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { formatTodayIso } from "@/lib/format";
 import { getSessionUser } from "@/lib/session";
-import { getGateBoard } from "@/lib/store";
+import { backendEnabled, getGateBoard } from "@/lib/backend/source";
+import { getGateBoard as getDemoBoard } from "@/lib/store";
 import { TripRegistrationClient } from "./TripRegistrationClient";
 
 export const metadata: Metadata = {
@@ -23,7 +24,7 @@ async function RombonganLoader({
     redirect(`/masuk?next=/rombongan/${encodeURIComponent(gateId)}`);
   }
 
-  const board = getGateBoard(gateId);
+  const board = backendEnabled() ? await getGateBoard(gateId) : getDemoBoard(gateId);
   if (!board) {
     notFound();
   }

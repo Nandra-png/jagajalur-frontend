@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
+import { backendEnabled, listGates } from "@/lib/backend/source";
 import { listGateSummaries } from "@/lib/store";
 import { LoginForm } from "./LoginForm";
 
@@ -16,7 +17,7 @@ async function LoginContent({
   searchParams: Promise<{ next?: string | string[] }>;
 }) {
   const [params, user] = await Promise.all([searchParams, getSessionUser()]);
-  const gates = listGateSummaries();
+  const gates = backendEnabled() ? await listGates() : listGateSummaries();
   const pendingCount = gates.filter((g) => g.perlu_diperiksa).length;
   const nextRaw = Array.isArray(params.next) ? params.next[0] : params.next;
 

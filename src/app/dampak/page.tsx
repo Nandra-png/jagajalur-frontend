@@ -6,7 +6,8 @@ import { Card } from "@/components/ui/Card";
 import { Hover3D } from "@/components/ui/Hover3D";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
-import { getActiveUnackedAlert, getImpactSummary } from "@/lib/store";
+import { backendEnabled, getImpactSummary } from "@/lib/backend/source";
+import { getActiveUnackedAlert, getImpactSummary as getDemoImpact } from "@/lib/store";
 import styles from "./Dampak.module.css";
 
 export const metadata: Metadata = {
@@ -15,8 +16,9 @@ export const metadata: Metadata = {
 
 async function DampakLoader() {
   const user = await getSessionUser();
-  const impact = getImpactSummary();
-  const activeAlert = user ? getActiveUnackedAlert() : null;
+  const impact = backendEnabled() ? await getImpactSummary() : getDemoImpact();
+  const activeAlert =
+    user && !backendEnabled() ? getActiveUnackedAlert() : null;
 
   return (
     <AppShell authenticated={Boolean(user)} activeAlert={activeAlert}>

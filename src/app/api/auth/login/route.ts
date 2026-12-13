@@ -7,6 +7,7 @@ import {
   SESSION_COOKIE_NAME,
 } from "@/lib/session";
 import { verifyCredentials } from "@/lib/auth/users.server";
+import { API_COOKIE, backendEnabled } from "@/lib/backend/client";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -42,13 +43,11 @@ export async function POST(request: Request) {
     );
   }
 
+  if (backendEnabled()) return backendLogin(request, parsed.data);
+
   const user = verifyCredentials(parsed.data.email, parsed.data.password);
   if (!user) {
-    return problemJson(
-      401,
-      "Gagal masuk",
-      "Email atau kata sandi tidak cocok."
-    );
+    return problemJson(401, "Gagal masuk", "Email atau kata sandi tidak cocok.");
   }
 
   const { token, maxAge } = createSessionToken({
@@ -59,25 +58,105 @@ export async function POST(request: Request) {
 
   const response = NextResponse.json({
     ok: true,
-    user: {
-      email: user.email,
-      role: "pengelola",
-      orgName: user.orgName,
-    },
+    user: { email: user.email, role: "pengelola", orgName: user.orgName },
   });
-
-  const isProduction = process.env.NODE_ENV === "production";
-  const isHttps =
-    isProduction ||
-    request.url.startsWith("https://") ||
-    request.headers.get("x-forwarded-proto") === "https";
 
   response.cookies.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     sameSite: "lax",
-    secure: isHttps,
+    secure: isHttps(request),
     path: "/",
     maxAge,
+  });
+
+  return response;
+}
+
+function isHttps(request: Request): boolean {
+  return (
+    process.env.NODE_ENV === "production" ||
+    request.url.startsWith("https://") ||
+    request.headers.get("x-forwarded-proto") === "https"
+  );
+}
+
+/**
+ * With BACKEND_URL set the API owns the accounts, so the credentials go there and
+ * its sealed cookie is copied onto our own response. The browser then holds one
+ * cookie for one origin and never talks to the API directly.
+ */
+async function backendLogin(
+  request: Request,
+  credentials: { email: string; password: string }
+): Promise<NextResponse> {
+  let res: Response;
+  try {
+    res = await fetch(`${process.env.BACKEND_URL!.replace(/\/+$/, "")}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(credentials),
+      cache: "no-store",
+      signal: AbortSignal.timeout(10_000),
+    });
+  } catch (err) {
+    return problemJson(
+      503,
+      "Backend tidak menjawab",
+      `Tidak dapat menghubungi layanan: ${(err as Error).message}`
+    );
+  }
+
+  const text = await res.text();
+  let payload: Record<string, unknown> = {};
+  if (text) {
+    try {
+      payload = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      payload = {};
+    }
+  }
+
+  if (!res.ok) {
+    return problemJson(
+      res.status,
+      String(payload.title ?? "Gagal masuk"),
+      String(payload.detail ?? "Email atau kata sandi tidak cocok.")
+    );
+  }
+
+  // Forward the API's sealed cookie verbatim; only its name changes, because the
+  // API prefix (__Host-) is tied to its own origin's HTTPS rules.
+  const setCookie = res.headers.get("set-cookie") ?? "";
+  const match = new RegExp(`${API_COOKIE}=([^;]+)`).exec(setCookie);
+  if (!match) {
+    return problemJson(
+      502,
+      "Sesi tidak terbentuk",
+      "Backend menerima kredensial tetapi tidak mengirim cookie sesi."
+    );
+  }
+
+  const user = (payload.user ?? {}) as {
+    email?: string;
+    role?: string;
+    org_id?: number;
+  };
+
+  const response = NextResponse.json({
+    ok: true,
+    user: {
+      email: user.email ?? credentials.email,
+      role: user.role ?? "pengelola",
+      orgName: "",
+    },
+  });
+
+  response.cookies.set(SESSION_COOKIE_NAME, match[1], {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttps(request),
+    path: "/",
+    maxAge: 8 * 60 * 60,
   });
 
   return response;
