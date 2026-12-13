@@ -140,6 +140,7 @@ async function backendLogin(
     email?: string;
     role?: string;
     org_id?: number;
+    org_name?: string | null;
   };
 
   const response = NextResponse.json({
@@ -147,7 +148,7 @@ async function backendLogin(
     user: {
       email: user.email ?? credentials.email,
       role: user.role ?? "pengelola",
-      orgName: "",
+      orgName: user.org_name ?? "",
     },
   });
 
