@@ -4,7 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
-import { getGateBoard } from "@/lib/store";
+import { backendEnabled, getGateBoard } from "@/lib/backend/source";
+import { getGateBoard as getDemoBoard } from "@/lib/store";
 import { GateBoardClient } from "./GateBoardClient";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ async function GateBoardLoader({
     redirect(`/masuk?next=/papan/${encodeURIComponent(gateId)}`);
   }
 
-  const board = getGateBoard(gateId);
+  const board = backendEnabled() ? await getGateBoard(gateId) : getDemoBoard(gateId);
   if (!board) {
     notFound();
   }

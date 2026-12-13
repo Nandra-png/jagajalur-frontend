@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME } from "@/lib/session";
 
 export async function POST(request: Request) {
+  const isProduction = process.env.NODE_ENV === "production";
   const isHttps =
+    isProduction ||
     request.url.startsWith("https://") ||
     request.headers.get("x-forwarded-proto") === "https";
 

@@ -114,6 +114,7 @@ function SidebarNavLinks({
             {item.hasBadge ? (
               <span
                 className={`${styles.dotBadge} ${styles.sideBadge}`}
+                role="status"
                 aria-label="ada pesan darurat"
               />
             ) : null}
@@ -155,6 +156,7 @@ function BottomNavLinks({
             {item.hasBadge ? (
               <span
                 className={`${styles.dotBadge} ${styles.bottomDot}`}
+                role="status"
                 aria-label="ada pesan darurat"
               />
             ) : null}

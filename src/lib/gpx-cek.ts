@@ -114,7 +114,7 @@ function extractWaypoints(xml: string): Array<{ name: string; coords: LonLat }> 
 
 export function parseAndCheckGpx(
   xmlText: string,
-  summit: LonLat,
+  summit: LonLat | null,
   byteLength?: number
 ): GpxCheckResult {
   const size =
@@ -189,13 +189,15 @@ export function parseAndCheckGpx(
       };
     }
 
-    const distKm = jarakKm([lon, lat], summit);
-    if (distKm > MAX_SUMMIT_DISTANCE_KM) {
-      return {
-        ok: false,
-        reason: `Ada titik jalur yang berjarak ${formatKm(distKm)} km dari puncak (batas maksimal 30 km).`,
-        serverDetail: `Track point ${i + 1} is ${distKm.toFixed(1)} km from the volcano summit (max 30 km).`,
-      };
+    if (summit) {
+      const distKm = jarakKm([lon, lat], summit);
+      if (distKm > MAX_SUMMIT_DISTANCE_KM) {
+        return {
+          ok: false,
+          reason: `Ada titik jalur yang berjarak ${formatKm(distKm)} km dari puncak (batas maksimal 30 km).`,
+          serverDetail: `Track point ${i + 1} is ${distKm.toFixed(1)} km from the volcano summit (max 30 km).`,
+        };
+      }
     }
   }
 

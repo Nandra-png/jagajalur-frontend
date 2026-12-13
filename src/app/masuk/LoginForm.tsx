@@ -19,8 +19,8 @@ export function LoginForm({
   nextPath,
 }: LoginFormProps) {
   const router = useRouter();
-  const [email, setEmail] = useState("pengelola.uji@jagajalur.test");
-  const [password, setPassword] = useState("sandi-uji-demo");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const emailRef = useRef<HTMLInputElement | null>(null);
@@ -52,8 +52,14 @@ export function LoginForm({
         return;
       }
 
+      // Only allow known in-app prefixes: "/\evil.com" and "/%09/evil.com"
+      // both pass a naive startsWith("/") check.
+      const ALLOWED_PREFIXES = ["/papan/", "/rombongan/", "/k/", "/a/", "/kartu", "/dampak"];
       const safeNext =
-        nextPath.startsWith("/") && !nextPath.startsWith("//")
+        nextPath.startsWith("/") &&
+        !nextPath.startsWith("//") &&
+        !nextPath.startsWith("/\\") &&
+        ALLOWED_PREFIXES.some((p) => nextPath === p || nextPath.startsWith(p))
           ? nextPath
           : "/papan/SMR";
       router.push(safeNext);
@@ -114,17 +120,9 @@ export function LoginForm({
       </form>
 
       <p className={styles.footnote}>
-        Akun uji untuk demo. Petugas pos memakai akun pengelola yang sama untuk
-        sementara.
+        Akun uji untuk demo. Kredensial diberikan terpisah oleh panitia, tidak
+        ditampilkan di halaman ini.
       </p>
-
-      <div className={styles.testBox}>
-        <span>Akun uji tersedia:</span>
-        <div className={styles.testCreds}>
-          <span className="mono">pengelola.uji@jagajalur.test</span>
-          <span className="mono">sandi-uji-demo</span>
-        </div>
-      </div>
     </Card>
   );
 }

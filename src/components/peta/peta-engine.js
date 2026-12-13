@@ -9,7 +9,7 @@ const FOG = [206, 212, 216]; const CLOUD_H = 24;
 const kmFmt = (n) => n.toFixed(2).replace('.', ',');
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const angWrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
-const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = (t) => String(t).replace(/[&<>"'`]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;', '`': '&#96;' }[c]));
 
 /* ---------- medan ---------- */
 function proceduralHeight(summit) {

@@ -181,12 +181,13 @@ export interface GateBoardResponse {
     emergencyContact: string;
     level: VolcanoLevel;
     levelLabel: string;
+    levelSimulated: boolean;
     hasTrail: boolean;
     trailId: string;
     trailFileName: string | null;
     isSample: boolean;
     totalKm: number;
-    summit: LngLat;
+    summit: LngLat | null;
     trailCoords: LngLat[];
     pois: TrailPoi[];
   };
@@ -216,6 +217,8 @@ export interface GateBoardResponse {
   dataTimeWib: string;
   is_stale: boolean;
   staleSinceWib: string | null;
+  /** "contoh" when the board is fed by the in-memory demo seed. */
+  dataSource: "contoh" | "magma";
 }
 
 export interface AuditLogEntry {

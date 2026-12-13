@@ -3,7 +3,8 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/domain/AppShell";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
-import { getCardByCode } from "@/lib/store";
+import { backendEnabled, getCardByCode } from "@/lib/backend/source";
+import { getCardByCode as getDemoCard } from "@/lib/store";
 import { SavedCardsClient, type SampleCardItem } from "./SavedCardsClient";
 
 export const metadata: Metadata = {
@@ -14,8 +15,13 @@ const SAMPLE_CODES = ["K7Q2MX9RTA", "P4N8WD2LHC", "R9C3TV6QZE"];
 
 async function SavedCardsLoader() {
   const user = await getSessionUser();
-  const sampleCards: SampleCardItem[] = SAMPLE_CODES.map((code) =>
-    getCardByCode(code)
+  const useBackend = backendEnabled();
+  const sampleCards: SampleCardItem[] = (
+    await Promise.all(
+      SAMPLE_CODES.map((code) =>
+        useBackend ? getCardByCode(code) : Promise.resolve(getDemoCard(code))
+      )
+    )
   )
     .filter((res): res is NonNullable<typeof res> => Boolean(res))
     .map((res) => ({

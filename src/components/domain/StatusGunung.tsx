@@ -6,6 +6,8 @@ export interface StatusGunungProps {
   level: VolcanoLevel;
   label?: string;
   isStale?: boolean;
+  /** True when the level came from the dev simulation, not from MAGMA. */
+  isSimulated?: boolean;
   marker?: "dot" | "bar";
   contextText?: string;
 }
@@ -14,6 +16,7 @@ export function StatusGunung({
   level,
   label,
   isStale = false,
+  isSimulated = false,
   marker = "dot",
   contextText,
 }: StatusGunungProps) {
@@ -30,6 +33,9 @@ export function StatusGunung({
       <span>{officialLabel}</span>
       {isStale ? (
         <span className={styles.staleBadge}>data basi</span>
+      ) : null}
+      {isSimulated ? (
+        <span className={styles.staleBadge}>SIMULASI</span>
       ) : null}
       {contextText ? (
         <>

@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/domain/AppShell";
 import { getSessionUser } from "@/lib/session";
+import { backendEnabled, getKartuDataByCode } from "@/lib/backend/source";
 import { getKartuApiByCode } from "@/lib/store";
 import { KartuRouteClient } from "./KartuRouteClient";
 
@@ -15,7 +16,10 @@ async function KartuLoader({
   params: Promise<{ kode: string }>;
 }) {
   const [{ kode }, user] = await Promise.all([params, getSessionUser()]);
-  const initialCard = getKartuApiByCode(kode, false);
+  // Both branches return the same shape: KartuData plus the "newer available" flag.
+  const initialCard = backendEnabled()
+    ? await getKartuDataByCode(kode)
+    : getKartuApiByCode(kode, false);
 
   return (
     <KartuRouteClient

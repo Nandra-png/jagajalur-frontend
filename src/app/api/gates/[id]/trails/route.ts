@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
-import { problemJson } from "@/lib/http";
+import { backendEnabled, uploadGateTrail as uploadBackendTrail } from "@/lib/backend/source";
 import { MAX_GPX_BYTES } from "@/lib/gpx-cek";
+import { problemJson } from "@/lib/http";
 import { getSessionUser } from "@/lib/session";
-import { uploadGateTrail } from "@/lib/store";
+import { uploadGateTrail as uploadDemoTrail } from "@/lib/store";
 
 export async function POST(
   request: Request,
@@ -47,7 +48,23 @@ export async function POST(
   const { id } = await context.params;
   const fileName = request.headers.get("x-file-name") || null;
 
-  const result = uploadGateTrail({
+  if (backendEnabled()) {
+    const res = await uploadBackendTrail({
+      gateId: id,
+      xmlText,
+      contentType: "application/gpx+xml",
+      fileName,
+    });
+    if (!res.ok) {
+      return problemJson(res.status, res.title, res.detail);
+    }
+    return NextResponse.json(res.data, {
+      status: 200,
+      headers: { "Cache-Control": "no-store" },
+    });
+  }
+
+  const result = uploadDemoTrail({
     gateId: id,
     xmlText,
     byteLength: rawBuffer.byteLength,

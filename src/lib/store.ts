@@ -53,13 +53,15 @@ interface InternalGate {
   province: string;
   emergencyContact: string;
   level: VolcanoLevel;
+  /** True when the level was changed by the dev simulation, not by MAGMA. */
+  levelSimulated: boolean;
   hasTrail: boolean;
   trailId: string;
   trailFileName: string | null;
   customRoute?: LngLat[];
   isSample: boolean;
   totalKm: number;
-  summit: LngLat;
+  summit: LngLat | null;
   pois: TrailPoi[];
   zones: Record<string, ZoneRecommendation>;
   activeZoneKey: string;
@@ -82,14 +84,11 @@ interface StoreState {
   isStale: boolean;
   staleSinceWib: string | null;
   quotaUsedToday: number;
+  /** Where the hazard data came from. "contoh" means the in-memory demo seed. */
+  dataSource: "contoh" | "magma";
+  /** ISO timestamp of the last successful upstream fetch, null when seeded. */
+  lastFetchedAtIso: string | null;
 }
-
-const DEMO_USERS: Record<string, { password: string; orgName: string }> = {
-  "pengelola.uji@jagajalur.test": {
-    password: "sandi-uji-demo",
-    orgName: "Pengelola Gerbang Uji JagaJalur",
-  },
-};
 
 const EXTRA_GATES: Array<[string, string, string, string, VolcanoLevel]> = [
   ["RIN-SBL", "G. Rinjani", "Sembalun", "NTB", 1],
@@ -174,6 +173,7 @@ function buildInitialState(): StoreState {
       province: "Jawa Timur",
       emergencyContact: "0334-000-001 (uji)",
       level: 3,
+      levelSimulated: false,
       hasTrail: true,
       trailId: "trail-smr-1",
       trailFileName: "semeru-ranupane-osm.gpx",
@@ -231,6 +231,7 @@ function buildInitialState(): StoreState {
       province: "Sumatera Barat",
       emergencyContact: "0752-000-002 (uji)",
       level: 2,
+      levelSimulated: false,
       hasTrail: true,
       trailId: "trail-mrp-1",
       trailFileName: "marapi-uji.gpx",
@@ -271,6 +272,7 @@ function buildInitialState(): StoreState {
       province: "Bali",
       emergencyContact: "0363-000-003 (uji)",
       level: 1,
+      levelSimulated: false,
       hasTrail: true,
       trailId: "trail-agu-1",
       trailFileName: "agung-uji.gpx",
@@ -314,12 +316,15 @@ function buildInitialState(): StoreState {
       province,
       emergencyContact: "[dari pengelola]",
       level,
+      levelSimulated: false,
       hasTrail: false,
       trailId: `trail-${code.toLowerCase()}-0`,
       trailFileName: null,
       isSample: true,
       totalKm: 0,
-      summit: [110.0, -7.5],
+      // No coordinates were captured for the sample gates; leaving them at a shared
+      // placeholder put every volcano on the same spot in Central Java.
+      summit: null,
       pois: [],
       activeZoneKey: "v1",
       zones: {
@@ -328,7 +333,7 @@ function buildInitialState(): StoreState {
           varNumber: "202612100600",
           dateLabel: "arsip 10 Des 2026",
           lines: [
-            `Teks rekomendasi resmi ${volcano} dari laporan MAGMA Indonesia (volcano/var) tampil utuh di sini.`,
+            "[DATA CONTOH · bukan teks PVMBG] Rekomendasi belum tersedia untuk gerbang ini.",
           ],
           punya_jarak: false,
           label: "",
@@ -337,7 +342,7 @@ function buildInitialState(): StoreState {
           sectorBearingDeg: null,
           sectorSpreadDeg: null,
           cutKm: null,
-          isSimulated: false,
+          isSimulated: true,
         },
       },
     };
@@ -502,7 +507,9 @@ function buildInitialState(): StoreState {
     },
   ];
 
-  const dataTimeWib = "12.58";
+  // Seed data is illustrative only: it carries no upstream capture time.
+  const DEMO_SEED_TIME_WIB = "12.58";
+  const dataSource: StoreState["dataSource"] = "contoh";
 
   // Frozen card snapshots record the exact data time when the card was created (CHANGELOG #8)
   const cards: Record<string, TripCardPayload> = {
@@ -606,10 +613,12 @@ function buildInitialState(): StoreState {
     cards,
     alerts: [],
     logs,
-    dataTimeWib,
+    dataTimeWib: DEMO_SEED_TIME_WIB,
     isStale: false,
     staleSinceWib: null,
     quotaUsedToday: 612,
+    dataSource,
+    lastFetchedAtIso: null,
   };
 }
 
@@ -666,7 +675,7 @@ function sanitizeTrip(trip: InternalTrip): TripRecord {
 }
 
 function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
-  if (!gate.hasTrail) {
+  if (!gate.hasTrail || !gate.summit) {
     const empty: GeoFeatureCollection = { type: "FeatureCollection", features: [] };
     return { zones: empty, trail: empty, cut: empty, contours: empty };
   }
@@ -681,7 +690,7 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
         type: "Polygon",
         coordinates: [
           buildSectorRing(
-            gate.summit,
+            gate.summit!,
             zone.sectorKm,
             zone.sectorBearingDeg,
             zone.sectorSpreadDeg ?? 45
@@ -697,7 +706,7 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
       properties: { kind: "radius", label: `radius ${zone.radiusKm} km` },
       geometry: {
         type: "Polygon",
-        coordinates: [buildCircleRing(gate.summit, zone.radiusKm)],
+        coordinates: [buildCircleRing(gate.summit!, zone.radiusKm)],
       },
     });
   }
@@ -736,7 +745,7 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
   };
 
   const contours = buildContourFeatures(
-    gate.summit,
+    gate.summit!,
     Math.max(gate.totalKm * 0.65, zone.radiusKm ?? 4)
   );
 
@@ -746,18 +755,6 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
     cut,
     contours,
   };
-}
-
-export function verifyCredentials(
-  email: string,
-  password: string
-): { email: string; orgName: string } | null {
-  const normalized = email.trim().toLowerCase();
-  const user = DEMO_USERS[normalized];
-  if (!user || user.password !== password) {
-    return null;
-  }
-  return { email: normalized, orgName: user.orgName };
 }
 
 export function listGateSummaries(): GateSummary[] {
@@ -991,6 +988,7 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
       emergencyContact: gate.emergencyContact,
       level: gate.level,
       levelLabel: OFFICIAL_LEVEL_LABELS[gate.level],
+      levelSimulated: gate.levelSimulated,
       hasTrail: gate.hasTrail,
       trailId: gate.trailId,
       trailFileName: gate.trailFileName,
@@ -1023,6 +1021,7 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
       : store.dataTimeWib,
     is_stale: store.isStale,
     staleSinceWib: store.staleSinceWib,
+    dataSource: store.dataSource,
   };
 }
 
@@ -1167,6 +1166,22 @@ export function registerTrip(input: {
       status: 409,
       title: "Putuskan dulu di papan",
       detail: `${needReason || "Belum ada keputusan hari ini."} Kartu rombongan tidak boleh dibuat sebelum keputusan terbaru disimpan.`,
+    };
+  }
+
+  // A booking reference identifies one party. Reusing it would let two groups share
+  // a card and an SMS target, so a live duplicate is refused.
+  const bookingRef = input.bookingCode.trim().toUpperCase();
+  const duplicate = store.trips.find(
+    (t) => t.gateId === gate.id && t.bookingCode === bookingRef && t.status !== "batal"
+  );
+  if (duplicate) {
+    return {
+      ok: false,
+      status: 409,
+      title: "Kode booking sudah terdaftar",
+      detail: `Kode ${bookingRef} sudah dipakai rombongan lain di gerbang ini.`,
+      fieldErrors: { booking_code: "Kode booking ini sudah terdaftar." },
     };
   }
 
@@ -1649,6 +1664,7 @@ export function simulateLevelChange(
   const gate = store.gates[gateIdRaw.toUpperCase()];
   if (!gate) return false;
   gate.level = level;
+  gate.levelSimulated = true;
   store.logs.push({
     id: `log-${Date.now()}`,
     timeWib: formatTimeWib(),
@@ -1755,12 +1771,13 @@ export function uploadGateTrail(input: {
 
   // Recompute zone cut range on the new trail
   const J = jalurKm(parsed.points as LonLat[]);
+  const summitRef = gate.summit as LonLat | null;
   for (const zone of Object.values(gate.zones)) {
-    if (zone.punya_jarak && zone.radiusKm != null) {
+    if (zone.punya_jarak && zone.radiusKm != null && summitRef) {
       let firstCutKm: number | null = null;
       let lastCutKm: number | null = null;
       for (let i = 0; i < parsed.points.length; i++) {
-        if (jarakKm(parsed.points[i] as LonLat, gate.summit as LonLat) <= zone.radiusKm) {
+        if (jarakKm(parsed.points[i] as LonLat, summitRef) <= zone.radiusKm) {
           if (firstCutKm === null) firstCutKm = J.cum[i];
           lastCutKm = J.cum[i];
         }
