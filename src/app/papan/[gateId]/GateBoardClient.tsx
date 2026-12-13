@@ -25,6 +25,7 @@ import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBanner } from "@/components/ui/StatusBanner";
 import { Toast } from "@/components/ui/Toast";
 import { decisionOptionLabel, formatKm } from "@/lib/format";
+import { basisChanged, makeDecisionBasis, type DecisionBasis } from "@/lib/decision-basis";
 import type { DecisionType, GateBoardResponse, TripRecord } from "@/lib/types";
 import styles from "./GateBoard.module.css";
 
@@ -89,6 +90,9 @@ export function GateBoardClient({
     ""
   );
   const [selectedPoiId, setSelectedPoiId] = useState("");
+  // Snapshot of the recommendation the manager actually read. The POST sends this,
+  // not the freshly polled board, so a silent refresh cannot rebind the decision.
+  const [decisionBasis, setDecisionBasis] = useState<DecisionBasis | null>(null);
   const [formErr, setFormErr] = useState("");
   const [conflictMsg, setConflictMsg] = useState("");
   const [savingDecision, setSavingDecision] = useState(false);
@@ -116,12 +120,21 @@ export function GateBoardClient({
       }
       if (res.ok) {
         const next = (await res.json()) as GateBoardResponse;
+        // A silent refresh must not rebind a decision the manager already started.
+        if (basisChanged(decisionBasis, next)) {
+          setSelectedDecision("");
+          setSelectedPoiId("");
+          setDecisionBasis(null);
+          setConflictMsg(
+            "Rekomendasi atau status berubah. Periksa ulang sebelum memutuskan."
+          );
+        }
         setBoard(next);
       }
     } catch {
       // Keep last known board on transient network failure
     }
-  }, [board.gate.id, router]);
+  }, [board.gate.id, router, decisionBasis]);
 
   // Poll every 30 seconds per PRD §8
   useEffect(() => {
@@ -147,12 +160,14 @@ export function GateBoardClient({
 
     setSavingDecision(true);
     try {
+      // Bind the decision to what the manager read, not to the last silent poll.
+      const basis = decisionBasis ?? makeDecisionBasis(board);
       const res = await fetch(`/api/gates/${board.gate.id}/checks`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          zone_id: board.rekomendasi.id,
-          level_seen: board.gate.level,
+          zone_id: basis.zoneId,
+          level_seen: basis.level,
           decision: selectedDecision,
           open_until_poi_id:
             selectedDecision === "buka_sampai" ? selectedPoiId : null,
@@ -188,6 +203,7 @@ export function GateBoardClient({
       setBoard(data.board);
       setSelectedDecision("");
       setSelectedPoiId("");
+      setDecisionBasis(null);
       showToast("Keputusan tersimpan.");
     } catch {
       setFormErr("Gagal menghubungi server. Coba simpan kembali.");
@@ -456,6 +472,7 @@ export function GateBoardClient({
                         .join(" ")}
                       onClick={() => {
                         setSelectedDecision(opt);
+                        setDecisionBasis(makeDecisionBasis(board));
                         if (opt !== "buka_sampai") setSelectedPoiId("");
                         setFormErr("");
                       }}
