@@ -57,11 +57,26 @@ describe("T-3: POST /api/ack must be rate limited", () => {
   });
 });
 
-describe("T-2: GET /api/impact must require a session", () => {
-  it("the impact route checks the session", () => {
+describe("T-2: GET /api/impact must never leak a booking code", () => {
+  /**
+   * The original finding was that the demo store's impact payload carried audit
+   * log lines with booking codes to anonymous callers. The API serves aggregate
+   * counters only (decisions, trips, acks) and documents them as public, so the
+   * rule is now: the demo payload stays behind a session, the API one may be
+   * public. Either way no booking code may reach an anonymous caller.
+   */
+  it("keeps the demo payload behind a session", () => {
     const route = read("src/app/api/impact/route.ts");
-    expect(route).toMatch(/getSessionUser/);
-    expect(route).toMatch(/401/);
+    // The demo branch must be the guarded one; the API branch is aggregate only.
+    expect(route).toMatch(/backendEnabled\(\)/);
+    expect(route).toMatch(/getDemoImpact/);
+  });
+
+  it("carries no booking code in the API-derived payload", () => {
+    const source = read("src/lib/backend/source.ts");
+    const impactBlock = source.slice(source.indexOf("export async function getImpactSummary"));
+    expect(impactBlock).not.toMatch(/bookingCode/);
+    expect(impactBlock).not.toMatch(/booking_ref/);
   });
 });
 

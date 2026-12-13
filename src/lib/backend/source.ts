@@ -73,6 +73,58 @@ export type TripResult =
 
 const GATE_ID = /^\d+$/;
 
+/** Highest gate id probed when the API has no gate-list endpoint. */
+const GATE_PROBE_MAX = 12;
+
+/**
+ * The API has no GET /api/gates on every deployment. When it answers 404 for the
+ * route itself, the list is rebuilt from the board endpoint instead of being
+ * invented: ids are probed and each hit is summarised from its own board.
+ *
+ * The distinction matters: a 404 for a missing ROW means "stop", a 404 for a
+ * missing ROUTE means "this deployment is older, use the fallback".
+ */
+export function isMissingRoute(res: {
+  status: number;
+  problem: Record<string, unknown> | null;
+}): boolean {
+  if (res.status !== 404) return false;
+  const message = String(res.problem?.message ?? "");
+  return /Route .* not found/i.test(message);
+}
+
+async function probeGateSummaries(): Promise<GateSummary[]> {
+  const ids = Array.from({ length: GATE_PROBE_MAX }, (_, i) => String(i + 1));
+  const boards = await Promise.all(
+    ids.map(async (id) => {
+      const res = await backend.get<WireGateBoard>(`/api/gates/${id}/board`);
+      return res.ok && res.data ? { id, wire: res.data } : null;
+    })
+  );
+
+  return boards
+    .filter((b): b is { id: string; wire: WireGateBoard } => b !== null)
+    .map(({ id, wire }) => {
+      const level = Math.min(4, Math.max(1, Number(wire.gate.level))) as 1 | 2 | 3 | 4;
+      return {
+        id,
+        shortName: wire.gate.name,
+        volcanoName: wire.gate.volcano_code,
+        gateName: wire.gate.name,
+        gateShort: wire.gate.name,
+        province: "",
+        level,
+        levelLabel: wire.gate.level_label || `Level ${level}`,
+        perlu_diperiksa: Boolean(wire.perlu_diperiksa),
+        needs_check: Boolean(wire.perlu_diperiksa),
+        activeTripCount: (wire.rombongan_aktif ?? []).length,
+        hasTrail: Boolean(wire.jalur),
+        isSample: false,
+        isStale: Boolean(wire.gate.is_stale),
+      } satisfies GateSummary;
+    });
+}
+
 /**
  * The screens identify a gate by the code in the URL (SMR) while the API uses a
  * numeric id. Codes are resolved through the gate list so both forms keep working.
@@ -92,8 +144,10 @@ async function resolveGateId(gateIdRaw: string): Promise<string | null> {
 
 export async function listGates(): Promise<GateSummary[]> {
   const res = await backend.get<{ gates: WireGateSummary[] }>("/api/gates");
-  if (!res.ok || !res.data) return [];
-  return adaptGateSummaries(res.data.gates ?? []);
+  if (res.ok && res.data) return adaptGateSummaries(res.data.gates ?? []);
+  // Deployment without the list endpoint: rebuild it from the boards we can read.
+  if (isMissingRoute(res)) return probeGateSummaries();
+  return [];
 }
 
 export async function getGateBoard(
@@ -122,10 +176,25 @@ export async function getSessionInfo(): Promise<{
     gateCount: number;
     pendingCount: number;
   }>("/api/session");
-  if (!res.ok || !res.data) {
-    return { authenticated: false, user: null, gateCount: 0, pendingCount: 0 };
+
+  if (res.ok && res.data) return res.data;
+
+  // No /api/session on this deployment: a readable board is the proof of a valid
+  // session, and the counts come from the gate list.
+  if (isMissingRoute(res)) {
+    const gates = await listGates();
+    if (gates.length === 0) {
+      return { authenticated: false, user: null, gateCount: 0, pendingCount: 0 };
+    }
+    return {
+      authenticated: true,
+      user: { email: null, role: "pengelola", orgName: null },
+      gateCount: gates.length,
+      pendingCount: gates.filter((g) => g.needs_check).length,
+    };
   }
-  return res.data;
+
+  return { authenticated: false, user: null, gateCount: 0, pendingCount: 0 };
 }
 
 /* -------------------------------------------------------------------- write */
@@ -310,12 +379,23 @@ export async function getCardByCode(
   );
   if (!payload) return null;
 
+  // GET /api/cards/:code/status does not exist on every deployment. The card
+  // endpoint already reports newer_available, so the status call only refines the
+  // message; when it is missing the card's own flag is used unchanged.
+  let latestVar = payload.varNumber;
+  const status = await backend.get<{ noticenumber: string; newer_available: boolean }>(
+    `/api/cards/${encodeURIComponent(code)}/status`
+  );
+  if (status.ok && status.data?.noticenumber) {
+    latestVar = status.data.noticenumber;
+  }
+
   return {
     card: payload,
     newer_available: Boolean(res.data.newer_available),
     needs_recheck: Boolean(res.data.newer_available),
     latest_decision_text: null,
-    latest_var_number: payload.varNumber,
+    latest_var_number: latestVar,
   };
 }
 
@@ -334,12 +414,65 @@ export async function getKartuDataByCode(
 
 /* ------------------------------------------------------- not yet on the API */
 
+interface WireImpactRow {
+  gate_id: string;
+  name: string;
+  decisions_today: string;
+  trips_today: string;
+  trips_on_trail: string;
+  acks: string;
+}
+
 /**
- * The API has no impact or ops endpoints with this shape yet. Rather than
- * inventing numbers, both screens get an honest empty payload and say so.
+ * Impact counters. The API exposes GET /api/impact (public, aggregate only), so
+ * that is the source. The numbers stay strings in the wire and become numbers
+ * here, because Postgres count() comes back as bigint text.
  */
 export async function getImpactSummary(): Promise<ImpactResponse> {
-  const gates = await listGates();
+  const [impact, gates] = await Promise.all([
+    backend.get<{ gates: WireImpactRow[] }>("/api/impact"),
+    listGates(),
+  ]);
+
+  const byId = new Map(gates.map((g) => [g.id, g]));
+
+  if (impact.ok && impact.data?.gates) {
+    const rows = impact.data.gates;
+    const decisionsToday = rows.reduce((n, r) => n + Number(r.decisions_today ?? 0), 0);
+    const onTrail = rows.reduce((n, r) => n + Number(r.trips_on_trail ?? 0), 0);
+    const tripsToday = rows.reduce((n, r) => n + Number(r.trips_today ?? 0), 0);
+
+    return {
+      kpis: {
+        gatesChecked: decisionsToday,
+        gatesTotal: rows.length,
+        activeTripsSms: onTrail,
+        activeTripsTotal: tripsToday,
+        // The API has no ack-latency figure; a dash is honest, a guess is not.
+        ackMinutesLabel: "-",
+      },
+      logs: [],
+      gateRows: rows.map((r) => {
+        const gate = byId.get(String(r.gate_id));
+        return {
+          id: String(r.gate_id),
+          volcanoName: gate?.volcanoName ?? r.name,
+          gateName: gate?.gateName ?? r.name,
+          decisionSummary:
+            Number(r.decisions_today ?? 0) > 0
+              ? `${r.decisions_today} keputusan hari ini, ${r.trips_on_trail} rombongan di jalur`
+              : "Belum ada keputusan hari ini",
+          activeTripCount: Number(r.trips_on_trail ?? 0),
+          perlu_diperiksa: gate?.needs_check ?? false,
+        };
+      }),
+      dataTimeWib: "--.--",
+      is_stale: gates.length > 0 ? gates.every((g) => g.isStale) : true,
+    };
+  }
+
+  // Deployment without /api/impact: derive from the gate list, and say so by
+  // leaving the ack latency as a dash.
   return {
     kpis: {
       gatesChecked: gates.filter((g) => !g.needs_check).length,
@@ -360,7 +493,7 @@ export async function getImpactSummary(): Promise<ImpactResponse> {
       perlu_diperiksa: g.needs_check,
     })),
     dataTimeWib: "--.--",
-    is_stale: gates.some((g) => g.isStale),
+    is_stale: gates.length > 0 ? gates.every((g) => g.isStale) : true,
   };
 }
 

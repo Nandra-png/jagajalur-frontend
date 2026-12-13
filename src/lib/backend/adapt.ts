@@ -12,6 +12,7 @@ import type { PetaNyataData } from "@/components/peta-nyata/types";
 import { computeStrip, formatDecisionText, formatKm, OFFICIAL_LEVEL_LABELS } from "../format";
 import type {
   DecisionType,
+  EmergencyAlert,
   GateBoardResponse,
   GateDecision,
   GateSummary,
@@ -628,6 +629,65 @@ export function adaptCard(
       },
       false
     ),
+  };
+}
+
+/** Wire shape of the delivery the API returns for an ack code. */
+export interface WireDelivery {
+  message: string;
+  status: string;
+  sent_at: string | null;
+  acked_at: string | null;
+}
+
+const DELIVERY_STATUS_TEXT: Record<string, string> = {
+  queued: "Menunggu dikirim",
+  sent: "Terkirim, belum dikonfirmasi",
+  acked: "Sudah dikonfirmasi",
+  failed: "Gagal dikirim",
+};
+
+/**
+ * The API stores one delivery row per ack code, with no gate, gate list or SMS
+ * target detail. The alert screen needs more, so the missing parts are left
+ * empty and the screen omits them rather than inventing a target list.
+ */
+export function adaptDelivery(code: string, wire: WireDelivery): EmergencyAlert {
+  const isSimulated = /^\s*SIMULASI:/i.test(wire.message ?? "");
+  const statusText = DELIVERY_STATUS_TEXT[wire.status] ?? wire.status;
+  const acked = wire.status === "acked" || Boolean(wire.acked_at);
+  const ackMinutes =
+    acked && wire.sent_at && wire.acked_at
+      ? Math.max(
+          0,
+          Math.round(
+            (new Date(wire.acked_at).getTime() - new Date(wire.sent_at).getTime()) / 60000
+          )
+        )
+      : null;
+
+  return {
+    id: code,
+    code,
+    gateId: "",
+    volcanoShort: "",
+    headline: isSimulated ? "Pesan darurat (simulasi)" : "Pesan darurat",
+    detail: wire.message ?? "",
+    shortSummary: (wire.message ?? "").slice(0, 140),
+    isSimulated,
+    sentAtWib: jamWib(wire.sent_at),
+    sentAtIso: wire.sent_at ?? "",
+    acked,
+    ackedAtWib: acked ? jamWib(wire.acked_at) : null,
+    ackMinutes,
+    smsText: wire.message ?? "",
+    smsChars: (wire.message ?? "").length,
+    // Segment count assumes GSM-7 at 160 characters per segment, the same rule
+    // the demo store uses; a longer message simply needs more segments.
+    smsSegments: Math.max(1, Math.ceil((wire.message ?? "").length / 160)),
+    // The API stores one row per delivery, so the only honest "target" row is the
+    // delivery status itself; there is no per-contact breakdown to show.
+    targets: [{ label: "Status pengiriman", statusText }],
   };
 }
 
