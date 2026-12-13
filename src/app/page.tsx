@@ -5,7 +5,7 @@ import { getSessionUser } from "@/lib/session";
 async function HomeRedirect() {
   const user = await getSessionUser();
   if (user) {
-    redirect("/papan/SMR");
+    redirect("/papan");
   }
   redirect("/masuk");
   return null;
