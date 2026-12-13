@@ -4,8 +4,6 @@ import { checkRateLimit } from "@/lib/session";
 import { adaptDelivery, type WireDelivery } from "@/lib/backend/adapt";
 import { BACKEND_URL, backendEnabled } from "@/lib/backend/client";
 import { ackAlertByCode, getAlertByCode } from "@/lib/store";
-import { backendFetch } from "@/lib/backend";
-import { problemJson } from "@/lib/http";
 
 const ACK_CODE_REGEX = /^[A-Za-z0-9]{10}$/;
 
@@ -77,26 +75,15 @@ export async function GET(
   // GET strictly reads without mutating (link previews never count as ack)
   const alert = getAlertByCode(kode);
   if (!alert) {
-  // GET strictly reads without mutating (link previews never count as ack).
-  const result = await backendFetch(`/api/ack/${kode}`, { cookie: null });
-  if (result.status === 404) {
     return problemJson(
       404,
       "Pesan tidak ditemukan",
       `Pesan darurat dengan kode ${kode.toUpperCase()} tidak ditemukan.`
     );
   }
-  if (!result.ok) {
-    const body = result.data as { title?: string; detail?: string } | null;
-    return problemJson(
-      result.status,
-      body?.title ?? "Gagal memuat pesan",
-      body?.detail ?? "Backend menolak permintaan."
-    );
-  }
 
   return NextResponse.json(
-    { alert: result.data },
+    { alert },
     { headers: { "Cache-Control": "no-store" } }
   );
 }
@@ -166,28 +153,15 @@ export async function POST(
 
   const alert = ackAlertByCode(kode);
   if (!alert) {
-  const result = await backendFetch(`/api/ack/${kode}`, {
-    method: "POST",
-    cookie: null,
-  });
-  if (result.status === 404) {
     return problemJson(
       404,
       "Pesan tidak ditemukan",
       `Pesan darurat dengan kode ${kode.toUpperCase()} tidak ditemukan.`
     );
   }
-  if (!result.ok) {
-    const body = result.data as { title?: string; detail?: string } | null;
-    return problemJson(
-      result.status,
-      body?.title ?? "Gagal mengonfirmasi",
-      body?.detail ?? "Backend menolak konfirmasi."
-    );
-  }
 
   return NextResponse.json(
-    { alert: result.data },
+    { alert },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

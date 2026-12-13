@@ -8,8 +8,6 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { getSessionUser } from "@/lib/session";
 import { backendEnabled, getImpactSummary } from "@/lib/backend/source";
 import { getActiveUnackedAlert, getImpactSummary as getDemoImpact } from "@/lib/store";
-import { backendFetch } from "@/lib/backend";
-import { toImpact } from "@/lib/backend-adapter";
 import styles from "./Dampak.module.css";
 
 export const metadata: Metadata = {
@@ -21,15 +19,9 @@ async function DampakLoader() {
   const impact = backendEnabled() ? await getImpactSummary() : getDemoImpact();
   const activeAlert =
     user && !backendEnabled() ? getActiveUnackedAlert() : null;
-  const result = await backendFetch("/api/impact");
-  const impact = toImpact(
-    result.ok
-      ? (result.data as Parameters<typeof toImpact>[0])
-      : { gates: [] }
-  );
 
   return (
-    <AppShell authenticated={Boolean(user)} activeAlert={null}>
+    <AppShell authenticated={Boolean(user)} activeAlert={activeAlert}>
       <div className={styles.header}>
         <h1>Dampak hari ini</h1>
         <p className="muted">

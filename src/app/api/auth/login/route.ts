@@ -1,6 +1,5 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { backendFetch, BACKEND_SESSION_COOKIE, problemOf } from "@/lib/backend";
 import { getClientIp, problemJson } from "@/lib/http";
 import {
   checkRateLimit,
@@ -9,7 +8,6 @@ import {
 } from "@/lib/session";
 import { verifyCredentials } from "@/lib/auth/users.server";
 import { API_COOKIE, backendEnabled } from "@/lib/backend/client";
-import { checkRateLimit } from "@/lib/session";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -50,23 +48,13 @@ export async function POST(request: Request) {
   const user = verifyCredentials(parsed.data.email, parsed.data.password);
   if (!user) {
     return problemJson(401, "Gagal masuk", "Email atau kata sandi tidak cocok.");
-  // Autentikasi dilakukan backend; frontend hanya meneruskan dan menyimpan sesi.
-  const result = await backendFetch("/api/auth/login", {
-    method: "POST",
-    body: parsed.data,
-    cookie: null,
-  });
-
-  if (!result.ok) {
-    const p = problemOf(
-      result,
-      "Gagal masuk",
-      "Email atau kata sandi tidak cocok."
-    );
-    return problemJson(p.status, p.title, p.detail, p.extra);
   }
 
-  const user = (result.data as { user?: { email?: string } } | null)?.user;
+  const { token, maxAge } = createSessionToken({
+    email: user.email,
+    role: "pengelola",
+    orgName: user.orgName,
+  });
 
   const response = NextResponse.json({
     ok: true,
@@ -80,27 +68,6 @@ export async function POST(request: Request) {
     path: "/",
     maxAge,
   });
-    user: {
-      email: user?.email ?? parsed.data.email,
-      role: "pengelola",
-      orgName: "",
-    },
-  });
-
-  const isHttps =
-    request.url.startsWith("https://") ||
-    request.headers.get("x-forwarded-proto") === "https";
-
-  if (result.setCookie) {
-    const value = result.setCookie.slice(result.setCookie.indexOf("=") + 1);
-    response.cookies.set(BACKEND_SESSION_COOKIE, value, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: isHttps,
-      path: "/",
-      maxAge: 60 * 60 * 8,
-    });
-  }
 
   return response;
 }
