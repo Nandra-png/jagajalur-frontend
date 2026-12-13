@@ -313,7 +313,7 @@ function buildInitialState(): StoreState {
           varNumber: "202612100600",
           dateLabel: "arsip 10 Des 2026",
           lines: [
-            `Teks rekomendasi resmi ${volcano} dari laporan MAGMA Indonesia (volcano/var) tampil utuh di sini.`,
+            "[DATA CONTOH · bukan teks PVMBG] Rekomendasi belum tersedia untuk gerbang ini.",
           ],
           punya_jarak: false,
           label: "",
@@ -322,7 +322,7 @@ function buildInitialState(): StoreState {
           sectorBearingDeg: null,
           sectorSpreadDeg: null,
           cutKm: null,
-          isSimulated: false,
+          isSimulated: true,
         },
       },
     };
