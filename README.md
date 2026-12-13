@@ -9,8 +9,11 @@ pengelola, dan menerbitkan Kartu Rombongan yang tetap terbaca tanpa sinyal.
 
 ## Menjalankan
 
+Step-by-step lengkap untuk macOS, Linux dan Windows, dengan penjelasan tiap file
+dan catatan untuk AI agent: **`docs/setup-and-running.md`**.
+
 ```bash
-npm install
+npm ci
 cp .env.example .env.local     # lalu isi nilainya
 npm run dev                    # http://localhost:3000
 ```
