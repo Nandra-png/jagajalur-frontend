@@ -1,15 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { SESSION_COOKIE_NAME } from "@/lib/cookie-name";
 
 /**
- * Per-request CSP nonce.
+ * Per-request CSP nonce, plus the one redirect that has to be an HTTP redirect.
  *
  * A static `'unsafe-inline'` in script-src makes every innerHTML sink a potential
  * XSS execution point. A nonce removes that: only scripts carrying the current
  * nonce run. The nonce is exposed as `x-nonce` so a component can read it.
+ *
+ * `/` is resolved here rather than in the page: a redirect thrown inside a Suspense
+ * boundary is delivered to the browser as a meta refresh, so an unauthenticated
+ * visitor got an empty page that sat still for a second. Middleware answers with a
+ * real 307.
  */
 export function middleware(request: NextRequest) {
   const nonce = crypto.randomUUID().replace(/-/g, "");
   const isDev = process.env.NODE_ENV !== "production";
+
+  if (request.nextUrl.pathname === "/") {
+    const signedIn = Boolean(request.cookies.get(SESSION_COOKIE_NAME)?.value);
+    const target = signedIn ? "/papan" : "/masuk";
+    const redirect = NextResponse.redirect(new URL(target, request.url), 307);
+    redirect.headers.set("Cache-Control", "no-store");
+    return redirect;
+  }
 
   const csp = [
     "default-src 'self'",
