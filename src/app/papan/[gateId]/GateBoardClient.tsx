@@ -263,6 +263,67 @@ export function GateBoardClient({
     (p) => p.km > 0 && p.km < board.gate.totalKm
   );
   const activeTripCount = board.trips.filter((t) => t.status !== "turun").length;
+
+  // Roving focus for the two radiogroups: arrows move the choice, Tab moves out.
+  function moveChoice<T>(
+    options: readonly T[],
+    current: T,
+    delta: number
+  ): T | undefined {
+    if (options.length === 0) return undefined;
+    const idx = options.indexOf(current);
+    const next = (idx + delta + options.length) % options.length;
+    return options[next];
+  }
+
+  function handleDecisionKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const delta =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (delta === 0) return;
+    e.preventDefault();
+    const next = moveChoice(decisionOptions, selectedDecision || decisionOptions[0], delta);
+    if (!next) return;
+    setSelectedDecision(next);
+    setDecisionBasis(makeDecisionBasis(board));
+    if (next !== "buka_sampai") setSelectedPoiId("");
+    setFormErr("");
+    const group = e.currentTarget.parentElement;
+    const label = decisionOptionLabel(next);
+    requestAnimationFrame(() => {
+      group
+        ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        .forEach((el) => {
+          if (el.textContent?.trim() === label) el.focus();
+        });
+    });
+  }
+
+  function handlePoiKeyDown(e: React.KeyboardEvent<HTMLButtonElement>) {
+    const delta =
+      e.key === "ArrowRight" || e.key === "ArrowDown"
+        ? 1
+        : e.key === "ArrowLeft" || e.key === "ArrowUp"
+          ? -1
+          : 0;
+    if (delta === 0 || midPois.length === 0) return;
+    e.preventDefault();
+    const ids = midPois.map((p) => p.id);
+    const next = moveChoice(ids, selectedPoiId || ids[0], delta);
+    if (!next) return;
+    setSelectedPoiId(next);
+    const group = e.currentTarget.parentElement;
+    requestAnimationFrame(() => {
+      group
+        ?.querySelectorAll<HTMLButtonElement>('[role="radio"]')
+        .forEach((el) => {
+          if (el.dataset.poiId === next) el.focus();
+        });
+    });
+  }
   const petaCanvas = useMemo(
     () => (board.peta ? buildPetaCanvas(board.peta) : null),
     [board.peta]
@@ -382,17 +443,17 @@ export function GateBoardClient({
                 <div className={styles.emptyMap}>
                   Peta tampil setelah garis jalur gerbang ini diunggah.
                 </div>
-                <div className={styles.emptyLegend} aria-hidden="true">
+                <div className={styles.emptyLegend}>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchZone} />
+                    <i className={styles.swatchZone} aria-hidden="true" />
                     Zona dari teks rekomendasi
                   </span>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchTrail} />
+                    <i className={styles.swatchTrail} aria-hidden="true" />
                     Jalur uji, bukan jalur resmi
                   </span>
                   <span className={styles.emptyLegendItem}>
-                    <i className={styles.swatchCut} />
+                    <i className={styles.swatchCut} aria-hidden="true" />
                     Bagian jalur di zona
                   </span>
                 </div>
@@ -482,6 +543,8 @@ export function GateBoardClient({
                       type="button"
                       role="radio"
                       aria-checked={isSelected}
+                      tabIndex={isSelected || (!selectedDecision && opt === decisionOptions[0]) ? 0 : -1}
+                      onKeyDown={handleDecisionKeyDown}
                       className={[
                         styles.choiceBtn,
                         isSelected ? styles.choiceActive : "",
@@ -524,6 +587,9 @@ export function GateBoardClient({
                         type="button"
                         role="radio"
                         aria-checked={isSelected}
+                        data-poi-id={poi.id}
+                        tabIndex={isSelected || (!selectedPoiId && poi.id === midPois[0]?.id) ? 0 : -1}
+                        onKeyDown={handlePoiKeyDown}
                         className={[
                           styles.poiBtn,
                           isSelected ? styles.poiActive : "",

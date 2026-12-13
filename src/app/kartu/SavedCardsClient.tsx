@@ -6,11 +6,12 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { AppShell } from "@/components/domain/AppShell";
 import { jamWIB } from "@/components/kartu/format";
+import { Atribusi } from "@/components/domain/Atribusi";
 import type { KartuData } from "@/components/kartu/types";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { TextField } from "@/components/ui/Field";
-import { listSavedCards } from "@/lib/kartu-idb";
+import { clearCards, deleteCard, listSavedCards } from "@/lib/kartu-idb";
 import styles from "./SavedCards.module.css";
 
 export interface SampleCardItem {
@@ -32,6 +33,18 @@ export function SavedCardsClient({
   const [savedCards, setSavedCards] = useState<KartuData[]>([]);
   const [codeInput, setCodeInput] = useState("");
   const [error, setError] = useState("");
+  const [confirmClear, setConfirmClear] = useState(false);
+
+  async function handleDelete(code: string) {
+    await deleteCard(code);
+    setSavedCards(await listSavedCards());
+  }
+
+  async function handleClearAll() {
+    await clearCards();
+    setSavedCards([]);
+    setConfirmClear(false);
+  }
 
   useEffect(() => {
     void listSavedCards().then(setSavedCards);
@@ -102,10 +115,34 @@ export function SavedCardsClient({
                     <span className={styles.itemCode} translate="no">
                       {c.code}
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => void handleDelete(c.code)}
+                      aria-label={`Hapus kartu ${c.code} dari perangkat ini`}
+                    >
+                      Hapus
+                    </button>
                     <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
                   </span>
                 </Link>
               ))}
+            </div>
+            <div style={{ marginTop: 12 }}>
+              {confirmClear ? (
+                <span>
+                  Hapus semua kartu di perangkat ini?{" "}
+                  <button type="button" onClick={() => void handleClearAll()}>
+                    Ya, hapus
+                  </button>{" "}
+                  <button type="button" onClick={() => setConfirmClear(false)}>
+                    Batal
+                  </button>
+                </span>
+              ) : (
+                <button type="button" onClick={() => setConfirmClear(true)}>
+                  Hapus semua kartu di perangkat ini
+                </button>
+              )}
             </div>
           </Card>
         ) : null}
@@ -131,6 +168,7 @@ export function SavedCardsClient({
             ))}
           </div>
         </Card>
+        <Atribusi waktu="data contoh" />
       </div>
     </AppShell>
   );

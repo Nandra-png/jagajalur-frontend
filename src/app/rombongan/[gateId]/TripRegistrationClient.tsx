@@ -156,6 +156,9 @@ export function TripRegistrationClient({
         if (refreshed.ok) {
           setBoard((await refreshed.json()) as GateBoardResponse);
         }
+        setErrors({
+          form: "Rekomendasi berubah. Papan dimuat ulang; periksa lalu daftarkan ulang.",
+        });
         return;
       }
 
@@ -183,12 +186,21 @@ export function TripRegistrationClient({
         typeof window !== "undefined"
           ? window.location.origin
           : "https://jagajalur.test";
-      const svg = await QRCode.toString(`${origin}/k/${data.card.code}`, {
-        type: "svg",
-        margin: 1,
-        width: 156,
-        color: { dark: "#1C2A33", light: "#FFFFFF" },
-      }).catch(() => "");
+      let svg = "";
+      try {
+        svg = await QRCode.toString(`${origin}/k/${data.card.code}`, {
+          type: "svg",
+          margin: 1,
+          width: 156,
+          color: { dark: "#1C2A33", light: "#FFFFFF" },
+        });
+      } catch {
+        // A card without a QR cannot be scanned at the gate; say so instead of
+        // printing an empty box.
+        setErrors({
+          form: `Kartu ${data.card.code} tersimpan, tetapi QR gagal dibuat. Muat ulang halaman lalu cetak ulang.`,
+        });
+      }
       setQrSvg(svg);
       setCreatedCard(data.card);
       if (data.kartu) {
