@@ -12,9 +12,15 @@ export interface SessionUser {
   exp: number;
 }
 
+const SESSION_SECRET_MIN_LENGTH = 32;
+
 function getSecret(): Buffer {
-  const secret =
-    process.env.SESSION_SECRET ?? "jagajalur-dev-session-secret-change-in-prod";
+  const secret = process.env.SESSION_SECRET;
+  if (!secret || secret.length < SESSION_SECRET_MIN_LENGTH) {
+    throw new Error(
+      `SESSION_SECRET wajib diisi, minimal ${SESSION_SECRET_MIN_LENGTH} karakter.`
+    );
+  }
   return crypto.createHash("sha256").update(secret).digest();
 }
 
