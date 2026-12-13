@@ -34,6 +34,7 @@ export interface GateDecision {
   id: string;
   gateId: string;
   zoneId: string;
+  trailId?: string;
   levelSeen: VolcanoLevel;
   decision: DecisionType;
   openUntilPoiId: string | null;
@@ -181,6 +182,8 @@ export interface GateBoardResponse {
     level: VolcanoLevel;
     levelLabel: string;
     hasTrail: boolean;
+    trailId: string;
+    trailFileName: string | null;
     isSample: boolean;
     totalKm: number;
     summit: LngLat;
@@ -191,6 +194,7 @@ export interface GateBoardResponse {
   decision: GateDecision | null;
   decisionText: string;
   perlu_diperiksa: boolean;
+  jalur_berubah: boolean;
   needReason: string;
   strip: StripComputation;
   trailCheck: {

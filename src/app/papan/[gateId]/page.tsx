@@ -27,7 +27,13 @@ async function GateBoardLoader({
     notFound();
   }
 
-  return <GateBoardClient key={board.gate.id} initialBoard={board} />;
+  return (
+    <GateBoardClient
+      key={board.gate.id}
+      initialBoard={board}
+      userRole={user.role}
+    />
+  );
 }
 
 export default function PapanGatePage(props: PageProps<"/papan/[gateId]">) {

@@ -1,0 +1,628 @@
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(28, 42, 51, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-6);
+  animation: fadeIn var(--dur-ui) var(--ease-out);
+}
+
+@media (min-width: 1024px) {
+  .backdrop {
+    left: 236px;
+  }
+}
+
+.dialog {
+  width: min(560px, calc(100% - 48px));
+  max-height: min(720px, calc(100vh - 64px));
+  background-color: var(--white);
+  border-radius: 18px;
+  box-shadow: var(--shadow-2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: popIn var(--dur-panel) var(--ease-out);
+}
+
+.grabHandle {
+  display: none;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 18px 20px 14px;
+  flex: none;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+}
+
+.headerIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: 10px;
+  background-color: var(--primary);
+  color: var(--white);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.headerTitle {
+  font-family: var(--font-head);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--ink);
+  margin: 0;
+}
+
+.headerSub {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  margin: 2px 0 0;
+}
+
+.closeBtn {
+  appearance: none;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-m);
+  border: 0;
+  background: transparent;
+  color: var(--ink-2);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex: none;
+  transition:
+    background-color var(--dur-ui) ease,
+    color var(--dur-ui) ease;
+}
+
+.closeBtn:hover {
+  background-color: var(--canvas);
+  color: var(--ink);
+}
+
+.closeBtn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* 3-step progress bar */
+.steps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 20px 14px;
+  flex: none;
+}
+
+.stepItem {
+  border-top: 3px solid var(--hairline-2);
+  padding-top: 8px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+  font-weight: 500;
+}
+
+.stepActive {
+  border-top-color: var(--primary);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.stepDone {
+  border-top-color: #8fc6bf;
+  color: var(--primary);
+  font-weight: 500;
+}
+
+.stepBadge {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background-color: var(--canvas-2);
+  color: var(--ink-2);
+  font-size: 12px;
+  font-weight: 600;
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+
+.stepActive .stepBadge {
+  background-color: var(--primary);
+  color: var(--white);
+}
+
+.stepDone .stepBadge {
+  background-color: #d9eeeb;
+  color: var(--primary);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 4px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* Step 1: Dropzone */
+.dropzone {
+  position: relative;
+  min-height: 176px;
+  border: 2px dashed #b9c6bf;
+  border-radius: 16px;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: var(--space-5);
+  gap: 8px;
+  transition:
+    border-color var(--dur-ui) ease,
+    background-color var(--dur-ui) ease,
+    transform var(--dur-ui) var(--ease-out);
+}
+
+.dropzoneActive {
+  border-style: solid;
+  border-color: var(--primary);
+  background-color: #e6f3f1;
+  transform: scale(1.01);
+}
+
+.fileInput {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.dropIconCircle {
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background-color: var(--white);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  box-shadow: var(--shadow-1);
+  margin-bottom: 4px;
+}
+
+.dropTitle {
+  font-size: var(--text-body);
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.dropSub {
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.dropLink {
+  color: var(--primary);
+  text-decoration: underline;
+  font-weight: 600;
+}
+
+.readingBox {
+  min-height: 176px;
+  border: 1px solid var(--hairline);
+  border-radius: 16px;
+  background-color: var(--surface);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: var(--space-5);
+  text-align: center;
+}
+
+.rulesRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.ruleItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ruleIcon {
+  color: var(--primary);
+  flex: none;
+}
+
+.currentTrailBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background-color: var(--canvas);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+}
+
+.currentTrailVal {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Step 2: Inspect */
+.fileMetaRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.previewBox {
+  border: 1px solid var(--hairline-2);
+  border-radius: var(--r-l);
+  background-color: #f3f7f4;
+  padding: 8px;
+  display: grid;
+  place-items: center;
+}
+
+.previewSvg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+  display: block;
+}
+
+.previewPath {
+  fill: none;
+  stroke: var(--primary);
+  stroke-width: 3.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 1000;
+  stroke-dashoffset: 1000;
+  animation: drawTrail 1.1s var(--ease-out) forwards;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.statCard {
+  background-color: var(--canvas);
+  border-radius: var(--r-m);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statLabel {
+  font-size: var(--text-micro);
+  color: var(--ink-2);
+}
+
+.statValue {
+  font-family: var(--font-head);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.statDelta {
+  font-size: 11px;
+  color: var(--ink-2);
+  line-height: 1.3;
+}
+
+.timeline {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.timelineItem {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 7px 0 7px 22px;
+  font-size: var(--text-small);
+  color: var(--ink);
+}
+
+.timelineItem::before {
+  content: "";
+  position: absolute;
+  left: 5px;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #d6e4e1;
+}
+
+.timelineItem:first-child::before {
+  top: 50%;
+}
+
+.timelineItem:last-child::before {
+  bottom: 50%;
+}
+
+.timelineItem:only-child::before {
+  display: none;
+}
+
+.timelineDot {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: var(--white);
+  border: 2.5px solid var(--ink);
+  z-index: 1;
+}
+
+.timelineDotLast {
+  border-color: var(--l4);
+  background-color: var(--l4);
+}
+
+.timelineKm {
+  font-family: var(--font-mono);
+  font-size: var(--text-label);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.smallNotes {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-label);
+  color: var(--ink-2);
+}
+
+.warnBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--r-m);
+  background-color: var(--l2-soft);
+  color: var(--l2-ink);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.errorBox {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 14px;
+  border-radius: var(--r-m);
+  background-color: var(--l4-soft);
+  color: var(--danger-ink);
+  font-size: var(--text-small);
+  line-height: 1.45;
+}
+
+.errorTitle {
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.errorFile {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: var(--text-micro);
+}
+
+/* Step 3: Done */
+.doneState {
+  padding: 28px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 10px;
+}
+
+.doneCircle {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background-color: var(--primary-tint);
+  color: var(--primary);
+  display: grid;
+  place-items: center;
+  animation: scalePop 0.32s var(--ease-out);
+}
+
+.doneTitle {
+  font-family: var(--font-head);
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  margin: 0;
+}
+
+.doneMeta {
+  font-size: var(--text-ui);
+  color: var(--ink-2);
+  margin: 0;
+}
+
+.doneNote {
+  font-size: var(--text-small);
+  color: var(--l2-ink);
+  background-color: var(--l2-soft);
+  padding: 8px 12px;
+  border-radius: var(--r-m);
+  margin-top: 4px;
+}
+
+.footer {
+  flex: none;
+  padding: 12px 20px;
+  border-top: 1px solid var(--hairline-2);
+  background-color: var(--white);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.spinner {
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    transform: translateY(18px);
+    opacity: 0;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes drawTrail {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes scalePop {
+  from {
+    transform: scale(0.8);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 1023px) {
+  .backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+
+  .dialog {
+    width: 100%;
+    max-width: none;
+    max-height: 92%;
+    border-radius: 20px 20px 0 0;
+    animation: sheetUp var(--dur-panel) var(--ease-out);
+  }
+
+  .grabHandle {
+    display: block;
+    width: 40px;
+    height: 4px;
+    border-radius: 999px;
+    background-color: var(--hairline);
+    margin: 10px auto 0;
+    flex: none;
+  }
+
+  .footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .footer > button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .dialog,
+  .dropzone,
+  .previewPath,
+  .doneCircle,
+  .spinner {
+    animation: none;
+    transition: none;
+  }
+
+  .previewPath {
+    stroke-dashoffset: 0;
+  }
+}

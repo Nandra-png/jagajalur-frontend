@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ import {
   FileText,
   MessageSquare,
   Plus,
+  Upload,
   User,
 } from "lucide-react";
 import { AppShell } from "@/components/domain/AppShell";
@@ -20,6 +21,7 @@ import { keUnit } from "@/components/peta/contoh-data";
 import type { PetaData } from "@/components/peta/peta-engine";
 import { jalurKm } from "@/components/peta-nyata/geo";
 import type { PetaNyataData } from "@/components/peta-nyata/types";
+import { UnggahGpxDialog } from "@/components/unggah-gpx/UnggahGpxDialog";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBanner } from "@/components/ui/StatusBanner";
@@ -80,11 +82,15 @@ const ALL_DECISION_OPTIONS: DecisionType[] = [
 
 export function GateBoardClient({
   initialBoard,
+  userRole = "pengelola",
 }: {
   initialBoard: GateBoardResponse;
+  userRole?: string;
 }) {
   const router = useRouter();
   const [board, setBoard] = useState<GateBoardResponse>(initialBoard);
+  const [gpxDialogOpen, setGpxDialogOpen] = useState(false);
+  const uploadTriggerRef = useRef<HTMLButtonElement | null>(null);
   const [selectedDecision, setSelectedDecision] = useState<DecisionType | "">(
     ""
   );
@@ -292,11 +298,7 @@ export function GateBoardClient({
                 <Button
                   variant="secondary"
                   className={styles.uploadBtn}
-                  onClick={() =>
-                    showToast(
-                      "Fitur P1: pengelola mengunggah GPX lewat POST /api/gates/{id}/trails."
-                    )
-                  }
+                  onClick={() => setGpxDialogOpen(true)}
                 >
                   Unggah garis jalur
                 </Button>
@@ -332,12 +334,33 @@ export function GateBoardClient({
             className={`${styles.card} ${styles.order2}`}
             aria-labelledby="h-map"
           >
-            <h2 id="h-map">Peta zona dan jalur</h2>
+            <div className={styles.mapHeader}>
+              <h2 id="h-map">Peta zona dan jalur</h2>
+              {userRole === "pengelola" ? (
+                <button
+                  ref={uploadTriggerRef}
+                  type="button"
+                  className={styles.uploadGpxBtn}
+                  onClick={() => setGpxDialogOpen(true)}
+                >
+                  <span className={styles.uploadGpxIcon} aria-hidden="true">
+                    <Upload size={16} strokeWidth={2.2} />
+                  </span>
+                  <span>Unggah GPX</span>
+                </button>
+              ) : null}
+            </div>
 
             {hasTrail && board.peta && petaCanvas ? (
               <PetaNyata
+                key={`${board.gate.id}:${board.gate.trailId}`}
                 data={board.peta}
-                cadangan={<PetaJalurCard data={petaCanvas} />}
+                cadangan={
+                  <PetaJalurCard
+                    key={`${board.gate.id}:${board.gate.trailId}`}
+                    data={petaCanvas}
+                  />
+                }
               />
             ) : (
               <>
@@ -395,7 +418,11 @@ export function GateBoardClient({
             </div>
           </Card>
 
-          <Card className={styles.order4} aria-labelledby="heading-keputusan">
+          <Card
+            id="h-dec"
+            className={styles.order4}
+            aria-labelledby="heading-keputusan"
+          >
             <h2 id="heading-keputusan">Keputusan hari ini</h2>
 
             <div className={styles.stateBlock}>
@@ -628,6 +655,16 @@ export function GateBoardClient({
       </div>
 
       <Atribusi waktu={board.dataTimeWib} isStale={board.is_stale} />
+      <UnggahGpxDialog
+        open={gpxDialogOpen}
+        board={board}
+        returnFocusRef={uploadTriggerRef}
+        onClose={() => setGpxDialogOpen(false)}
+        onSuccess={async () => {
+          await refreshBoard();
+          await fetch("/api/gates", { cache: "no-store" }).catch(() => null);
+        }}
+      />
       <Toast message={toast} />
     </AppShell>
   );

@@ -122,6 +122,71 @@
   margin-bottom: var(--space-4);
 }
 
+.mapHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 12px;
+  margin-bottom: 14px;
+}
+
+.mapHeader > h2 {
+  margin: 0;
+}
+
+.uploadGpxBtn {
+  appearance: none;
+  height: 40px;
+  padding: 0 14px 0 10px;
+  border-radius: var(--r-m);
+  border: 1px solid #b8dad5;
+  background-color: #e3f1ef;
+  color: #0b5559;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  white-space: nowrap;
+  flex: none;
+  transition:
+    background-color var(--dur-ui) ease,
+    box-shadow var(--dur-ui) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.uploadGpxIcon {
+  padding: 4px;
+  border-radius: 6px;
+  background-color: var(--primary);
+  color: var(--white);
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  transition: transform var(--dur-ui) var(--ease-out);
+}
+
+.uploadGpxBtn:hover {
+  background-color: #d3eae6;
+  box-shadow: 0 2px 6px rgba(15, 107, 112, 0.14);
+}
+
+.uploadGpxBtn:hover .uploadGpxIcon {
+  transform: translateY(-1px);
+}
+
+.uploadGpxBtn:active {
+  transform: translateY(1px);
+}
+
+.uploadGpxBtn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
 .mapLoading {
   aspect-ratio: 600 / 440;
   border-radius: 12px;
@@ -497,6 +562,10 @@
 
   .card {
     padding: var(--space-5) 22px;
+  }
+
+  .mapHeader {
+    margin-bottom: 12px;
   }
 
   .bigHeadline {

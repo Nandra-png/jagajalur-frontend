@@ -20,6 +20,17 @@ export function PitaJalur({
 }: PitaJalurProps) {
   const hasOpen = strip.openKm !== null;
   const hasZone = strip.zoneStartKm !== null && strip.zoneEndKm !== null;
+  const visibleTicks = strip.ticks.reduce<typeof strip.ticks>((acc, tick, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === strip.ticks.length - 1;
+    const prevPct = acc.length > 0 ? acc[acc.length - 1].leftPct : -Infinity;
+    const tooClosePrev = !isFirst && tick.leftPct - prevPct < 16;
+    const tooCloseEnd = !isLast && 100 - tick.leftPct < 16;
+    if (isFirst || isLast || (!tooClosePrev && !tooCloseEnd)) {
+      acc.push(tick);
+    }
+    return acc;
+  }, []);
 
   return (
     <div
@@ -72,7 +83,7 @@ export function PitaJalur({
             .filter(Boolean)
             .join(" ")}
         >
-          {strip.ticks.map((tick) => (
+          {visibleTicks.map((tick) => (
             <span
               key={tick.id}
               className={[

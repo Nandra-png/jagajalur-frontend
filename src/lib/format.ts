@@ -104,7 +104,8 @@ export function computeStrip(
   pois: TrailPoi[],
   decision: GateDecision | null,
   zone: ZoneRecommendation,
-  hasTrail = true
+  hasTrail = true,
+  jalurBerubah = false
 ): StripComputation {
   if (!hasTrail || totalKm <= 0) {
     return {
@@ -126,7 +127,7 @@ export function computeStrip(
   const pct = (km: number) =>
     Math.min(100, Math.max(0, Math.round((km / totalKm) * 1000) / 10));
 
-  const openKm = getOpenKm(decision, totalKm, pois);
+  const openKm = jalurBerubah ? null : getOpenKm(decision, totalKm, pois);
   const openPct = openKm !== null ? pct(openKm) : 0;
 
   const zoneStartKm = zone.cutKm ? zone.cutKm[0] : null;
@@ -154,7 +155,10 @@ export function computeStrip(
   let overlapRange: [number, number] | null = null;
   let note: string;
 
-  if (!zone.punya_jarak || zoneStartKm === null || zoneEndKm === null) {
+  if (jalurBerubah) {
+    note =
+      "Garis jalur baru diunggah, jadi keputusan lama gugur. Buat keputusan baru.";
+  } else if (!zone.punya_jarak || zoneStartKm === null || zoneEndKm === null) {
     note =
       "Teks rekomendasi tidak memuat jarak, jadi zona tidak bisa diletakkan di jalur.";
   } else if (openKm === null) {

@@ -2,6 +2,7 @@ import type { KartuData } from "@/components/kartu/types";
 import semeruOsmGeoJson from "@/components/peta-nyata/jalur-semeru-osm.json";
 import { jalurKm, jarakKm, kmTeks, type LonLat } from "@/components/peta-nyata/geo";
 import type { PetaNyataData } from "@/components/peta-nyata/types";
+import { parseAndCheckGpx } from "./gpx-cek";
 import {
   encryptPhone,
   generateCode,
@@ -53,6 +54,9 @@ interface InternalGate {
   emergencyContact: string;
   level: VolcanoLevel;
   hasTrail: boolean;
+  trailId: string;
+  trailFileName: string | null;
+  customRoute?: LngLat[];
   isSample: boolean;
   totalKm: number;
   summit: LngLat;
@@ -171,6 +175,8 @@ function buildInitialState(): StoreState {
       emergencyContact: "0334-000-001 (uji)",
       level: 3,
       hasTrail: true,
+      trailId: "trail-smr-1",
+      trailFileName: "semeru-ranupane-osm.gpx",
       isSample: false,
       totalKm: 13.01,
       summit: [112.922, -8.108],
@@ -226,6 +232,8 @@ function buildInitialState(): StoreState {
       emergencyContact: "0752-000-002 (uji)",
       level: 2,
       hasTrail: true,
+      trailId: "trail-mrp-1",
+      trailFileName: "marapi-uji.gpx",
       isSample: false,
       totalKm: 6.0,
       summit: [100.474, -0.38],
@@ -264,6 +272,8 @@ function buildInitialState(): StoreState {
       emergencyContact: "0363-000-003 (uji)",
       level: 1,
       hasTrail: true,
+      trailId: "trail-agu-1",
+      trailFileName: "agung-uji.gpx",
       isSample: false,
       totalKm: 5.0,
       summit: [115.508, -8.343],
@@ -305,6 +315,8 @@ function buildInitialState(): StoreState {
       emergencyContact: "[dari pengelola]",
       level,
       hasTrail: false,
+      trailId: `trail-${code.toLowerCase()}-0`,
+      trailFileName: null,
       isSample: true,
       totalKm: 0,
       summit: [110.0, -7.5],
@@ -335,6 +347,7 @@ function buildInitialState(): StoreState {
     id: "d-smr-1",
     gateId: "SMR",
     zoneId: "SMR-v1",
+    trailId: "trail-smr-1",
     levelSeen: 3,
     decision: "buka_sampai",
     openUntilPoiId: "rk",
@@ -349,6 +362,7 @@ function buildInitialState(): StoreState {
     id: "d-mrp-1",
     gateId: "MRP",
     zoneId: "MRP-v1",
+    trailId: "trail-mrp-1",
     levelSeen: 2,
     decision: "buka_sampai",
     openUntilPoiId: "mid",
@@ -600,14 +614,14 @@ function buildInitialState(): StoreState {
 }
 
 const globalForStore = globalThis as unknown as {
-  __jagajalurStoreV2?: StoreState;
+  __jagajalurStoreV3?: StoreState;
 };
 
 function getStore(): StoreState {
-  if (!globalForStore.__jagajalurStoreV2) {
-    globalForStore.__jagajalurStoreV2 = buildInitialState();
+  if (!globalForStore.__jagajalurStoreV3) {
+    globalForStore.__jagajalurStoreV3 = buildInitialState();
   }
-  return globalForStore.__jagajalurStoreV2;
+  return globalForStore.__jagajalurStoreV3;
 }
 
 function activeZoneOf(gate: InternalGate): ZoneRecommendation {
@@ -621,6 +635,9 @@ function needReasonFor(
   const zone = activeZoneOf(gate);
   const todayIso = formatTodayIso();
   if (!decision) return "Belum ada keputusan hari ini.";
+  if (decision.trailId !== gate.trailId) {
+    return `Garis jalur diganti sejak keputusan ${decision.checkedAt}.`;
+  }
   if (decision.zoneId !== zone.id) {
     return `Rekomendasi berubah sejak keputusan ${decision.checkedAt}.`;
   }
@@ -685,7 +702,7 @@ function buildGateGeoJson(gate: InternalGate, zone: ZoneRecommendation) {
     });
   }
 
-  const trailCoords = gate.pois.map((p) => p.coords);
+  const trailCoords = gate.customRoute ?? gate.pois.map((p) => p.coords);
   const trail: GeoFeatureCollection = {
     type: "FeatureCollection",
     features: [
@@ -793,7 +810,22 @@ function buildPetaNyataForGate(
   let title: string;
   let cutKm: number | null;
 
-  if (gate.id === "SMR") {
+  if (gate.customRoute && gate.customRoute.length >= 2) {
+    route = gate.customRoute as LonLat[];
+    summit = gate.summit as LonLat;
+    const J = jalurKm(route);
+    totalKm = J.total > 0 ? J.total : gate.totalKm;
+    pois = gate.pois.map((p, idx) => ({
+      id: p.id,
+      name: p.name,
+      at: p.coords as LonLat,
+      km: p.km,
+      kind: idx === 0 ? "gate" : idx === gate.pois.length - 1 ? "top" : "camp",
+    }));
+    const gateLabel = gate.gateShort.replace(/^Gerbang\s+/i, "");
+    title = `${gate.volcanoName} · ${gateLabel}`;
+    cutKm = zone.punya_jarak && zone.cutKm ? zone.cutKm[0] : null;
+  } else if (gate.id === "SMR") {
     route = semeruOsmGeoJson.features[0].geometry.coordinates as LonLat[];
     summit = [112.92248, -8.1078426];
     const J = jalurKm(route);
@@ -906,13 +938,15 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
 
   const zone = activeZoneOf(gate);
   const decision = store.decisions[gate.id];
+  const jalurBerubah = Boolean(decision && decision.trailId !== gate.trailId);
   const needReason = needReasonFor(gate, decision);
   const strip = computeStrip(
     gate.totalKm,
     gate.pois,
     decision,
     zone,
-    gate.hasTrail
+    gate.hasTrail,
+    jalurBerubah
   );
 
   const poiInZoneIds =
@@ -958,16 +992,19 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
       level: gate.level,
       levelLabel: OFFICIAL_LEVEL_LABELS[gate.level],
       hasTrail: gate.hasTrail,
+      trailId: gate.trailId,
+      trailFileName: gate.trailFileName,
       isSample: gate.isSample,
       totalKm: gate.totalKm,
       summit: gate.summit,
-      trailCoords: gate.pois.map((p) => p.coords),
+      trailCoords: gate.customRoute ?? gate.pois.map((p) => p.coords),
       pois: gate.pois,
     },
     rekomendasi: zone,
     decision,
     decisionText: formatDecisionText(decision, gate.pois),
     perlu_diperiksa: Boolean(needReason),
+    jalur_berubah: jalurBerubah,
     needReason,
     strip,
     trailCheck: {
@@ -1068,6 +1105,7 @@ export function saveGateDecision(input: {
     id: `d-${gate.id.toLowerCase()}-${Date.now()}`,
     gateId: gate.id,
     zoneId: zone.id,
+    trailId: gate.trailId,
     levelSeen: gate.level,
     decision: input.decision,
     openUntilPoiId,
@@ -1625,6 +1663,137 @@ export function setStoreStale(stale: boolean): void {
   store.staleSinceWib = stale ? store.dataTimeWib : null;
 }
 
+export function uploadGateTrail(input: {
+  gateId: string;
+  xmlText: string;
+  byteLength: number;
+  fileName?: string | null;
+}):
+  | {
+      ok: true;
+      trail: { id: string; length_km: number; points: number; pois: number };
+      perlu_diperiksa: true;
+      decision_invalidated: boolean;
+    }
+  | {
+      ok: false;
+      status: 400 | 404;
+      title: string;
+      detail: string;
+    } {
+  const store = getStore();
+  const gateId = input.gateId.toUpperCase();
+  const gate = store.gates[gateId];
+  if (!gate) {
+    return {
+      ok: false,
+      status: 404,
+      title: "Gerbang tidak ditemukan",
+      detail: `Gerbang ${gateId} tidak terdaftar.`,
+    };
+  }
+
+  const parsed = parseAndCheckGpx(input.xmlText, gate.summit, input.byteLength);
+  if (!parsed.ok) {
+    return {
+      ok: false,
+      status: 400,
+      title: "Berkas GPX tidak valid",
+      detail: parsed.serverDetail,
+    };
+  }
+
+  const totalKmRounded = Number(parsed.totalKm.toFixed(2));
+  const pois: TrailPoi[] = [];
+
+  if (parsed.namedPois.length > 0) {
+    const firstPoi = parsed.namedPois[0];
+    if (firstPoi.km > 0.15) {
+      pois.push({
+        id: "g",
+        name: "Gerbang",
+        km: 0,
+        coords: parsed.points[0],
+      });
+    }
+    for (const wp of parsed.namedPois) {
+      pois.push({
+        id: wp.id,
+        name: wp.name,
+        km: wp.km,
+        coords: wp.coords,
+      });
+    }
+    const lastPoi = pois[pois.length - 1];
+    if (!lastPoi || totalKmRounded - lastPoi.km > 0.15) {
+      pois.push({
+        id: "pk",
+        name: "Puncak",
+        km: totalKmRounded,
+        coords: parsed.points[parsed.points.length - 1],
+      });
+    }
+  } else {
+    pois.push(
+      { id: "g", name: "Gerbang", km: 0, coords: parsed.points[0] },
+      {
+        id: "pk",
+        name: "Puncak",
+        km: totalKmRounded,
+        coords: parsed.points[parsed.points.length - 1],
+      }
+    );
+  }
+
+  const newTrailId = `trail-${gate.id.toLowerCase()}-${Date.now()}`;
+  gate.hasTrail = true;
+  gate.trailId = newTrailId;
+  gate.trailFileName = input.fileName || `${gate.id.toLowerCase()}-jalur.gpx`;
+  gate.totalKm = totalKmRounded;
+  gate.customRoute = parsed.points;
+  gate.pois = pois;
+
+  // Recompute zone cut range on the new trail
+  const J = jalurKm(parsed.points as LonLat[]);
+  for (const zone of Object.values(gate.zones)) {
+    if (zone.punya_jarak && zone.radiusKm != null) {
+      let firstCutKm: number | null = null;
+      let lastCutKm: number | null = null;
+      for (let i = 0; i < parsed.points.length; i++) {
+        if (jarakKm(parsed.points[i] as LonLat, gate.summit as LonLat) <= zone.radiusKm) {
+          if (firstCutKm === null) firstCutKm = J.cum[i];
+          lastCutKm = J.cum[i];
+        }
+      }
+      zone.cutKm =
+        firstCutKm !== null && lastCutKm !== null
+          ? [Number(firstCutKm.toFixed(2)), Number(lastCutKm.toFixed(2))]
+          : null;
+    }
+  }
+
+  const decisionInvalidated = Boolean(store.decisions[gate.id]);
+  store.logs.push({
+    id: `log-${Date.now()}`,
+    timeWib: formatTimeWib(),
+    message: `${gate.shortName}: garis jalur diperbarui (${formatKm(totalKmRounded)} km)${
+      decisionInvalidated ? ", keputusan lama gugur" : ""
+    }`,
+  });
+
+  return {
+    ok: true,
+    trail: {
+      id: newTrailId,
+      length_km: totalKmRounded,
+      points: parsed.points.length,
+      pois: pois.length,
+    },
+    perlu_diperiksa: true,
+    decision_invalidated: decisionInvalidated,
+  };
+}
+
 export function resetStore(): void {
-  globalForStore.__jagajalurStoreV2 = buildInitialState();
+  globalForStore.__jagajalurStoreV3 = buildInitialState();
 }
