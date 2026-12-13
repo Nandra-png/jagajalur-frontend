@@ -2,7 +2,13 @@ import crypto from "node:crypto";
 import { io } from "next/cache";
 import { cookies } from "next/headers";
 
-export const SESSION_COOKIE_NAME = "jj_session";
+/**
+ * In production the cookie uses the __Host- prefix, which browsers only accept
+ * over HTTPS, with Secure and no Domain, so a subdomain cannot overwrite it.
+ * In development the plain name is kept so http://localhost still works.
+ */
+export const SESSION_COOKIE_NAME =
+  process.env.NODE_ENV === "production" ? "__Host-jj_session" : "jj_session";
 const SESSION_TTL_SECONDS = 60 * 60 * 12; // 12 hours
 
 export interface SessionUser {
