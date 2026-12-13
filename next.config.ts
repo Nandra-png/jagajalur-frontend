@@ -18,8 +18,11 @@ const cspDirectives = [
 ].join("; ");
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents/partialPrefetching dimatikan: pada Next 16.5 keduanya
+  // membuat segmen Suspense ter-stream tetapi swap $RC tidak pernah jalan,
+  // sehingga halaman dinamis berhenti di skeleton (hydration tidak selesai).
+  cacheComponents: false,
+  partialPrefetching: false,
   headers() {
     return [
       {
