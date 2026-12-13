@@ -148,10 +148,64 @@ menyelesaikan masalah yang ada.
 
 | Item | Status |
 |---|---|
-| `master` FE build | **GAGAL** (17 file syntax error) |
+| `master` FE build | **GAGAL** saat audit (17 file syntax error) |
 | Endpoint FE -> BE | lengkap, tidak ada yang kurang |
 | Data dipakai sesuai bentuk BE | ya, di jalur `source.ts` |
-| FE jalan di atas BE lokal | terakhir terbukti di `b12cd4a`, belum di `master` |
+| FE jalan di atas BE lokal | terbukti di `b12cd4a`, belum di `master` |
 | BE | bersih, `check-all.sh` 11/11, pytest 26, smoke semua lulus |
 
-Belum saya ubah apa pun. Menunggu keputusan Anda pada bagian 6.
+---
+
+## 8. Yang dikerjakan
+
+Atas keputusan pemilik repo, `src/` dikembalikan ke `b12cd4a`. Tiga file dan satu
+direktori milik jalur teman dihapus dari `master` karena tidak ada yang
+mengimpornya setelah Route Handler dipulihkan:
+
+```
+src/lib/backend.ts
+src/lib/upstream.ts
+src/lib/backend-adapter.ts
+src/app/api/proxy/[...path]/route.ts
+```
+
+Semuanya tetap utuh di branch `backup/master-broken-merge`, jadi tidak ada yang
+hilang. Commit: `16e088b`.
+
+Hasil setelah dipulihkan dan diuji terhadap API lokal:
+
+```
+tsc --noEmit        bersih
+eslint              bersih
+vitest              86 test / 12 file lulus
+next build          Compiled successfully
+```
+
+Uji hidup terhadap API di `127.0.0.1:4000`:
+
+| Uji | Hasil |
+|---|---|
+| `POST /api/auth/login` | 200 |
+| `GET /api/gates` | 200, tiga gerbang dengan nama gunung dan provinsi |
+| `GET /api/papan/1`, `/papan/Ranupani` | 200, memuat Ranupani dan kontak darurat `0334-000-001` |
+| `GET /api/gates/1/board` | 200, board lengkap (zona, potongan, strip, peta) |
+| `POST /api/gates/1/checks` | 201, keputusan tersimpan |
+| `POST /api/gates/1/trips` | 201, kartu terbit |
+| `GET /k/<kode>` tanpa sesi | 200, memuat kode booking, Ranupani, kontak darurat |
+| `GET /dampak`, `/kartu`, `/rombongan/1` | 200 |
+
+Catatan bentuk data: `GET /api/gates/:id/board` mengembalikan objek dengan kunci
+`gates` di dalamnya (daftar gerbang untuk pemilih), lalu `gate`, `rekomendasi`,
+`strip`, `peta`, dan seterusnya. Itu disengaja, bukan daftar gerbang yang salah.
+
+## 9. Yang belum diambil dari jalur teman
+
+Kalau nanti dibutuhkan, ambil satu per satu dan sertakan test:
+
+- `BACKEND_ORIGIN` sebagai alias `BACKEND_URL`, supaya `.env` yang sudah ada di
+  mesin lain tidak perlu diedit.
+- `/api/proxy/[...path]` bila suatu saat ada endpoint BE yang belum punya handler
+  khusus. Sekarang belum perlu.
+
+Keduanya tidak diambil sekarang karena menambah permukaan baru tanpa menyelesaikan
+masalah yang ada.
