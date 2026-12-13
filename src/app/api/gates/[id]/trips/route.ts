@@ -1,8 +1,9 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { backendFetch, problemOf } from "@/lib/backend";
 import { problemJson } from "@/lib/http";
-import { getSessionUser } from "@/lib/session";
-import { registerTrip, toKartuData } from "@/lib/store";
+import { toCardPayload, type BCard, toBoard, type BBoard } from "@/lib/backend-adapter";
+import { toKartuData } from "@/lib/backend-adapter";
 
 const tripSchema = z.object({
   booking_code: z
@@ -21,11 +22,6 @@ export async function POST(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const user = await getSessionUser();
-  if (!user) {
-    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
-  }
-
   let body: unknown;
   try {
     body = await request.json();
@@ -58,30 +54,60 @@ export async function POST(
   }
 
   const { id } = await context.params;
-  const result = registerTrip({
-    gateId: id,
-    bookingCode: parsed.data.booking_code,
-    size: parsed.data.size,
-    startDate: parsed.data.start_date,
-    endDate: parsed.data.end_date,
-    phone: parsed.data.phone,
-    consent: parsed.data.consent,
+  const gateId = Number(id);
+  if (!Number.isInteger(gateId) || gateId <= 0) {
+    return problemJson(404, "Gerbang tidak ditemukan", `Gerbang ${id} tidak terdaftar.`);
+  }
+
+  const result = await backendFetch(`/api/gates/${gateId}/trips`, {
+    method: "POST",
+    body: {
+      booking_ref: parsed.data.booking_code,
+      group_size: parsed.data.size,
+      start_date: parsed.data.start_date,
+      end_date: parsed.data.end_date,
+      ...(parsed.data.phone
+        ? { leader_phone: parsed.data.phone, consent: parsed.data.consent }
+        : {}),
+    },
   });
 
-  if (!result.ok) {
-    return problemJson(
-      result.status,
-      result.title,
-      result.detail,
-      result.fieldErrors ? { fieldErrors: result.fieldErrors } : undefined
-    );
+  if (result.status === 401) {
+    return problemJson(401, "Belum masuk", "Silakan masuk sebagai pengelola.");
   }
+
+  if (!result.ok) {
+    const p = problemOf(
+      result,
+      "Rombongan ditolak",
+      "Keputusan gerbang belum sah atau data rombongan tidak valid."
+    );
+    return problemJson(p.status, p.title, p.detail, p.extra);
+  }
+
+  const data = result.data as { trip: { id: number; status: string }; card: { code: string; issued_at: string } };
+
+  // Ambil isi kartu yang dibekukan + papan gerbang (untuk panjang jalur, zona, pos).
+  const [cardResult, boardResult] = await Promise.all([
+    backendFetch(`/api/cards/${data.card.code}`, { cookie: null }),
+    backendFetch(`/api/gates/${gateId}/board`),
+  ]);
+  const board =
+    boardResult.ok && boardResult.data
+      ? toBoard(boardResult.data as BBoard, [])
+      : null;
+  const card = cardResult.ok
+    ? toCardPayload(data.card.code, cardResult.data as BCard)
+    : null;
+  const kartu = cardResult.ok
+    ? toKartuData(data.card.code, cardResult.data as BCard, board)
+    : undefined;
 
   return NextResponse.json(
     {
-      trip: result.trip,
-      card: result.card,
-      kartu: toKartuData(result.card),
+      trip: { id: String(data.trip.id), status: data.trip.status },
+      card: card ?? { code: data.card.code },
+      kartu,
     },
     { status: 201, headers: { "Cache-Control": "no-store" } }
   );

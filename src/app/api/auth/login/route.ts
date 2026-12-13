@@ -1,12 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { backendFetch, BACKEND_SESSION_COOKIE, problemOf } from "@/lib/backend";
 import { getClientIp, problemJson } from "@/lib/http";
-import {
-  checkRateLimit,
-  createSessionToken,
-  SESSION_COOKIE_NAME,
-} from "@/lib/session";
-import { verifyCredentials } from "@/lib/store";
+import { checkRateLimit } from "@/lib/session";
 
 const loginSchema = z.object({
   email: z.string().trim().email("Format email tidak valid."),
@@ -42,27 +38,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const user = verifyCredentials(parsed.data.email, parsed.data.password);
-  if (!user) {
-    return problemJson(
-      401,
+  // Autentikasi dilakukan backend; frontend hanya meneruskan dan menyimpan sesi.
+  const result = await backendFetch("/api/auth/login", {
+    method: "POST",
+    body: parsed.data,
+    cookie: null,
+  });
+
+  if (!result.ok) {
+    const p = problemOf(
+      result,
       "Gagal masuk",
       "Email atau kata sandi tidak cocok."
     );
+    return problemJson(p.status, p.title, p.detail, p.extra);
   }
 
-  const { token, maxAge } = createSessionToken({
-    email: user.email,
-    role: "pengelola",
-    orgName: user.orgName,
-  });
+  const user = (result.data as { user?: { email?: string } } | null)?.user;
 
   const response = NextResponse.json({
     ok: true,
     user: {
-      email: user.email,
+      email: user?.email ?? parsed.data.email,
       role: "pengelola",
-      orgName: user.orgName,
+      orgName: "",
     },
   });
 
@@ -70,13 +69,16 @@ export async function POST(request: Request) {
     request.url.startsWith("https://") ||
     request.headers.get("x-forwarded-proto") === "https";
 
-  response.cookies.set(SESSION_COOKIE_NAME, token, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: isHttps,
-    path: "/",
-    maxAge,
-  });
+  if (result.setCookie) {
+    const value = result.setCookie.slice(result.setCookie.indexOf("=") + 1);
+    response.cookies.set(BACKEND_SESSION_COOKIE, value, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      path: "/",
+      maxAge: 60 * 60 * 8,
+    });
+  }
 
   return response;
 }
