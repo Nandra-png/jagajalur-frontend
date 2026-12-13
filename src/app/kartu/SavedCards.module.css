@@ -69,3 +69,244 @@
   font-size: var(--text-small);
   color: var(--ink-2);
 }
+
+.savedRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  border-top: 1px solid var(--hairline-2);
+}
+
+.savedRow:first-child {
+  border-top: 0;
+}
+
+.savedLink {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  text-decoration: none;
+  color: var(--ink);
+}
+
+.savedLink:hover .itemTitle {
+  color: var(--primary);
+  text-decoration: underline;
+}
+
+.savedChevron {
+  flex: none;
+  color: var(--ink-2);
+}
+
+.savedMetaRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  flex: none;
+}
+
+.savedCodeLink {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--ink-2);
+  text-decoration: none;
+  padding: 4px 8px;
+  border-radius: var(--r-s);
+  background-color: var(--canvas);
+}
+
+.savedCodeLink:hover {
+  color: var(--primary);
+}
+
+.deleteBtn {
+  appearance: none;
+  flex: none;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--danger-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.deleteBtn:hover {
+  background-color: var(--l4-hover-light);
+  border-color: var(--l4);
+}
+
+.deleteBtn:active {
+  transform: scale(0.98);
+}
+
+.deleteBtn:focus-visible,
+.clearAllBtn:focus-visible,
+.confirmCancelBtn:focus-visible,
+.confirmDangerBtn:focus-visible {
+  outline: 3px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.savedFooter {
+  margin-top: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--hairline-2);
+  display: flex;
+  justify-content: flex-end;
+}
+
+.clearAllBtn {
+  appearance: none;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--danger-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-ui) ease,
+    border-color var(--dur-ui) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.clearAllBtn:hover {
+  background-color: var(--l4-hover-light);
+  border-color: var(--l4);
+}
+
+.clearAllBtn:active {
+  transform: scale(0.98);
+}
+
+.confirmBar {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+  padding: 10px 14px;
+  border-radius: var(--r-m);
+  background-color: var(--l4-soft);
+}
+
+.confirmText {
+  font-size: var(--text-small);
+  font-weight: 600;
+  color: var(--danger-ink);
+}
+
+.confirmActions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.confirmCancelBtn {
+  appearance: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--hairline);
+  background-color: var(--white);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--dur-ui) ease;
+}
+
+.confirmCancelBtn:hover {
+  border-color: var(--ink-2);
+}
+
+.confirmDangerBtn {
+  appearance: none;
+  min-height: 36px;
+  padding: 0 14px;
+  border-radius: var(--r-m);
+  border: 1px solid var(--l4);
+  background-color: var(--l4);
+  color: var(--white);
+  font-family: var(--font-body);
+  font-size: var(--text-small);
+  font-weight: 600;
+  cursor: pointer;
+  transition:
+    opacity var(--dur-ui) ease,
+    transform var(--dur-press) var(--ease-out);
+}
+
+.confirmDangerBtn:hover {
+  opacity: 0.92;
+}
+
+.confirmDangerBtn:active {
+  transform: scale(0.98);
+}
+
+@media (max-width: 600px) {
+  .savedRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .savedLink {
+    flex: none;
+    width: 100%;
+    align-items: flex-start;
+  }
+
+  .savedChevron {
+    margin-top: 3px;
+  }
+
+  .savedMetaRow {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .savedFooter {
+    justify-content: stretch;
+  }
+
+  .clearAllBtn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .confirmActions {
+    width: 100%;
+  }
+
+  .confirmCancelBtn,
+  .confirmDangerBtn {
+    flex: 1;
+  }
+}

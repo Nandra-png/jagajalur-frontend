@@ -5,7 +5,7 @@
  * Butuh internet + WebGL. Bila tidak ada, tampilkan `cadangan` (PetaJalurCard, mesin canvas offline).
  */
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import type { Map as MLMap, Marker as MLMarker, GeoJSONSource, LngLatLike, LngLatBoundsLike } from 'maplibre-gl';
+import type { Map as MLMap, GeoJSONSource, LngLatLike, LngLatBoundsLike } from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { arah, jalurKm, kmTeks, titikTujuan, type LonLat } from './geo';
 import type { PetaNyataData } from './types';
@@ -14,7 +14,6 @@ const DEM_URL = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}
 const SAT_URL = 'https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg';
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/liberty';
 type DemLike = { setupMaplibre: (m: unknown) => void; contourProtocolUrl: (o: unknown) => string };
-const ICON = { gate: 'M6 21V4M6 4h10l-2 3.5L16 11H6', camp: 'M3 20 12 5l9 15M9 20l3-5 3 5', top: 'M3 19 9.5 8l3.5 5 2-3 6 9z' };
 
 function adaWebGL() {
   try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
@@ -27,7 +26,6 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
   const needleEl = useRef<HTMLSpanElement>(null);
   const chipTxt = useRef<HTMLSpanElement>(null);
   const mapRef = useRef<MLMap | null>(null);
-  const markers = useRef<{ id: string; el: HTMLButtonElement; m: MLMarker; at: LonLat }[]>([]);
   const fly = useRef<{ raf: number; last: number; ms: number; b: number | null; k: number }>({ raf: 0, last: 0, ms: 0, b: null, k: -1 });
   const selRef = useRef<string | null>(null);
   const boundsRef = useRef<LngLatBoundsLike | null>(null);
@@ -60,6 +58,32 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
   const chipDiam = CUT != null
     ? (OPEN != null && data.open.type === 'buka_sampai' ? `Batas dibuka km ${kmTeks(OPEN)} · zona mulai km ${kmTeks(CUT)}` : `Zona mulai km ${kmTeks(CUT)}`)
     : 'Rekomendasi tanpa jarak · zona tidak dihitung';
+
+  function buildPoisGeoJson(selectedId: string | null) {
+    const firstInZoneIdx = CUT != null ? data.pois.findIndex((p) => inZ(p.km)) : -1;
+    return {
+      type: 'FeatureCollection' as const,
+      features: data.pois.map((p, idx) => {
+        const isGate = p.kind === 'gate' || idx === 0;
+        const isTop = p.kind === 'top' || idx === data.pois.length - 1;
+        const isOpenEnd = !isGate && !isTop && OPEN != null && Math.abs(p.km - OPEN) < 0.01;
+        const isFirstZone = !isGate && !isTop && idx === firstInZoneIdx;
+        const prio = isGate ? 0 : isTop ? 1 : isOpenEnd ? 2 : isFirstZone ? 3 : 4;
+        return {
+          type: 'Feature' as const,
+          properties: {
+            id: p.id,
+            name: p.name,
+            km: p.km,
+            inZ: inZ(p.km),
+            prio,
+            sel: p.id === selectedId,
+          },
+          geometry: { type: 'Point' as const, coordinates: p.at },
+        };
+      }),
+    };
+  }
 
   // ---------- pasang peta (sekali per gerbang)
   useEffect(() => {
@@ -137,28 +161,75 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
         map.addLayer({ id: 'kms', type: 'circle', source: 'kms', paint: { 'circle-radius': 3, 'circle-color': '#FFFFFF', 'circle-stroke-color': 'rgba(10,14,12,0.7)', 'circle-stroke-width': 1.5 } });
         map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 14, 'circle-color': ['case', ['get', 'z'], 'rgba(255,75,62,0.3)', 'rgba(95,227,210,0.35)'] } });
         map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 6, 'circle-color': '#FFFFFF', 'circle-stroke-width': 3, 'circle-stroke-color': ['case', ['get', 'z'], '#FF5A4E', '#0F6B70'] } });
+        map.addSource('pois', { type: 'geojson', data: buildPoisGeoJson(selRef.current) });
+        map.addLayer({
+          id: 'pois-dot-minor',
+          type: 'circle',
+          source: 'pois',
+          filter: ['==', ['get', 'prio'], 4],
+          paint: {
+            'circle-radius': ['case', ['get', 'sel'], 7, 5],
+            'circle-color': ['case', ['get', 'sel'], '#FFFFFF', 'rgba(22,28,25,0.85)'],
+            'circle-stroke-width': 2,
+            'circle-stroke-color': ['case', ['get', 'inZ'], '#FF6B60', '#FFFFFF'],
+          },
+        });
+        map.addLayer({
+          id: 'pois-dot-major',
+          type: 'circle',
+          source: 'pois',
+          filter: ['<', ['get', 'prio'], 4],
+          paint: {
+            'circle-radius': ['case', ['get', 'sel'], 11, 8.5],
+            'circle-color': ['case', ['get', 'sel'], '#FFFFFF', 'rgba(22,28,25,0.88)'],
+            'circle-stroke-width': 2.5,
+            'circle-stroke-color': ['case', ['get', 'inZ'], '#FF6B60', '#FFFFFF'],
+          },
+        });
+        map.addLayer({
+          id: 'pois-label',
+          type: 'symbol',
+          source: 'pois',
+          layout: {
+            'text-field': ['get', 'name'],
+            'text-font': ['Noto Sans Regular'],
+            'text-size': ['case', ['<', ['get', 'prio'], 4], 13, 11.5],
+            'text-allow-overlap': false,
+            'text-optional': true,
+            'icon-allow-overlap': true,
+            'symbol-sort-key': ['get', 'prio'],
+            'text-variable-anchor': ['left', 'right', 'top', 'bottom'],
+            'text-radial-offset': 1.2,
+          },
+          paint: {
+            'text-color': '#FFFFFF',
+            'text-halo-color': 'rgba(16,22,19,0.9)',
+            'text-halo-width': 1.8,
+          },
+        });
+        const poiLayerIds = ['pois-dot-major', 'pois-dot-minor', 'pois-label'];
+        poiLayerIds.forEach((lid) => {
+          map!.on('click', lid, (e) => {
+            const feat = e.features?.[0];
+            const id = feat?.properties?.id ? String(feat.properties.id) : null;
+            if (!id) return;
+            e.originalEvent.stopPropagation();
+            setSel((cur) => (cur === id ? null : id));
+          });
+          map!.on('mouseenter', lid, () => { map!.getCanvas().style.cursor = 'pointer'; });
+          map!.on('mouseleave', lid, () => { map!.getCanvas().style.cursor = ''; });
+        });
         terapkanLapis(map, 'sat');
-      });
-      // pin
-      markers.current = data.pois.map((x) => {
-        const el = document.createElement('button'); el.type = 'button'; el.className = 'pj-pin' + (inZ(x.km) ? ' z' : '');
-        el.setAttribute('aria-label', `${x.name}, km ${kmTeks(x.km)}${inZ(x.km) ? ', di dalam zona' : ''}`); el.setAttribute('aria-pressed', 'false');
-        el.innerHTML = `<span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${ICON[x.kind]}"/></svg></span><span class="nm"></span>`;
-        (el.querySelector('.nm') as HTMLElement).textContent = x.name;
-        el.addEventListener('click', (e) => { e.stopPropagation(); setSel((cur) => (cur === x.id ? null : x.id)); });
-        return { id: x.id, el, at: x.at, m: new maplibregl.Marker({ element: el, anchor: 'center', offset: [0, -18] }).setLngLat(x.at).addTo(map!) };
       });
       map.on('move', () => {
         if (!map) return;
         if (needleEl.current) needleEl.current.style.transform = `rotate(${-map.getBearing()}deg)`;
-        const w = map.getContainer().clientWidth;
-        markers.current.forEach((mk) => mk.el.classList.toggle('flip', map!.project(mk.at as LngLatLike).x > w * 0.64));
         posisiKartu();
       });
       const henti = () => { if (fly.current.raf > 0) hentikanTerbang(); };
       ['mousedown', 'touchstart', 'wheel'].forEach((ev) => map!.getCanvas().addEventListener(ev, henti, { passive: true }));
     })();
-    return () => { batal = true; cancelAnimationFrame(fly.current.raf); markers.current.forEach((mk) => mk.m.remove()); markers.current = []; map?.remove(); mapRef.current = null; };
+    return () => { batal = true; cancelAnimationFrame(fly.current.raf); map?.remove(); mapRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data.key]);
 
@@ -167,6 +238,7 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
     const map = mapRef.current; if (!map || !map.isStyleLoaded()) return;
     const set = (id: string, c: LonLat[]) => (map.getSource(id) as GeoJSONSource | undefined)?.setData({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } });
     set('open', OPEN != null ? J.slice(0, OPEN) : []); set('cut', CUT != null ? J.slice(CUT, TOTAL) : []);
+    (map.getSource('pois') as GeoJSONSource | undefined)?.setData(buildPoisGeoJson(selRef.current));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [OPEN, CUT]);
 
@@ -179,7 +251,14 @@ export default function PetaNyata({ data, cadangan }: { data: PetaNyataData; cad
   useEffect(() => { if (mapRef.current) terapkanLapis(mapRef.current, lapis); }, [lapis]);
 
   // ---------- pin terpilih + kartu
-  useEffect(() => { selRef.current = sel; markers.current.forEach((mk) => { mk.el.classList.toggle('on', mk.id === sel); mk.el.setAttribute('aria-pressed', String(mk.id === sel)); }); posisiKartu(); }, [sel]);
+  useEffect(() => {
+    selRef.current = sel;
+    const map = mapRef.current;
+    if (map && map.isStyleLoaded()) {
+      (map.getSource('pois') as GeoJSONSource | undefined)?.setData(buildPoisGeoJson(sel));
+    }
+    posisiKartu();
+  }, [sel]);
   function posisiKartu() {
     const map = mapRef.current, pop = popEl.current, id = selRef.current; if (!map || !pop || !id) return;
     const x = data.pois.find((p) => p.id === id); if (!x) return;

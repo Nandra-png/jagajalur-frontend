@@ -439,6 +439,61 @@ export function GateBoardClient({
             )}
 
             {hasTrail ? <PitaJalur strip={board.strip} /> : null}
+
+            {hasTrail && board.gate.pois.length > 5 ? (
+              <details className={styles.poiDetails}>
+                <summary className={styles.poiDetailsSummary}>
+                  Lihat {board.gate.pois.length} titik di jalur (
+                  {
+                    board.gate.pois.filter((p) =>
+                      board.rekomendasi.cutKm
+                        ? p.km >= board.rekomendasi.cutKm[0] - 0.001
+                        : board.trailCheck.poiInZoneIds.includes(p.id)
+                    ).length
+                  }{" "}
+                  di zona)
+                </summary>
+                <ul className={styles.poiDetailsList}>
+                  {board.gate.pois.map((poi) => {
+                    const hasZoneCut = Boolean(board.rekomendasi.cutKm);
+                    const inZone = hasZoneCut
+                      ? poi.km >= board.rekomendasi.cutKm![0] - 0.001
+                      : board.trailCheck.poiInZoneIds.includes(poi.id);
+                    return (
+                      <li key={poi.id} className={styles.poiDetailsItem}>
+                        <span
+                          className={[
+                            styles.poiDetailsDot,
+                            inZone
+                              ? styles.poiDetailsDotZone
+                              : styles.poiDetailsDotSafe,
+                          ].join(" ")}
+                          aria-hidden="true"
+                        />
+                        <span className={styles.poiDetailsName}>{poi.name}</span>
+                        <span className={styles.poiDetailsMeta}>
+                          <span className="mono">km {formatKm(poi.km)}</span>
+                          <span
+                            className={[
+                              styles.poiDetailsStatus,
+                              inZone ? styles.poiDetailsStatusZone : "",
+                            ]
+                              .filter(Boolean)
+                              .join(" ")}
+                          >
+                            {hasZoneCut
+                              ? inZone
+                                ? "di zona"
+                                : "di luar zona"
+                              : "tanpa zona"}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </details>
+            ) : null}
           </section>
 
           <section

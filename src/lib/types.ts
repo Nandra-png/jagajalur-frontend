@@ -64,6 +64,11 @@ export interface StripTick {
   km: number;
   leftPct: number;
   position: "first" | "middle" | "last";
+  priority?: number;
+  showLabel?: boolean;
+  row?: 0 | 1;
+  labelLeftPct?: number;
+  isSmallDot?: boolean;
 }
 
 export interface StripComputation {
@@ -79,6 +84,7 @@ export interface StripComputation {
   note: string;
   ariaLabel: string;
   ticks: StripTick[];
+  hasSecondRow?: boolean;
 }
 
 export interface TripCardPayload {

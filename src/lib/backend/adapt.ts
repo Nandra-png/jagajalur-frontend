@@ -9,7 +9,13 @@
  */
 import type { KartuData } from "@/components/kartu/types";
 import type { PetaNyataData } from "@/components/peta-nyata/types";
-import { computeStrip, formatDecisionText, formatKm, OFFICIAL_LEVEL_LABELS } from "../format";
+import {
+  computeStrip,
+  formatDecisionText,
+  formatKm,
+  formatTrailSummarySentence,
+  OFFICIAL_LEVEL_LABELS,
+} from "../format";
 import type {
   DecisionType,
   EmergencyAlert,
@@ -456,19 +462,14 @@ export function adaptBoard(
       ? pois.filter((p) => p.km >= zone.cutKm![0] - 0.001).map((p) => p.id)
       : [];
 
-  const mids = pois.filter((p) => p.km > 0 && p.km < totalKm);
-  const summarySentence = !hasTrail
-    ? "Status dan rekomendasi tetap tampil. Unggah garis jalur gerbang ini (GPX) agar bagian jalur yang terkena bisa dihitung."
-    : zone.cutKm
-      ? `Dihitung dari ${zone.label}. ${mids
-          .map(
-            (p) =>
-              `${p.name} (km ${formatKm(p.km)}) ${
-                poiInZoneIds.includes(p.id) ? "ikut masuk zona" : "di luar zona"
-              }`
-          )
-          .join(", ")}.`
-      : "Tidak ada bagian jalur yang bisa dihitung. Hasil kosong bukan berarti tanpa bahaya; baca teks resminya.";
+  const summarySentence = formatTrailSummarySentence({
+    hasTrail,
+    zoneLabel: zone.label,
+    hasZoneCut: Boolean(zone.cutKm),
+    pois,
+    totalKm,
+    poiInZoneIds,
+  });
 
   const cutRangeLabel =
     hasTrail && zone.cutKm

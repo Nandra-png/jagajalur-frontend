@@ -2,6 +2,7 @@ import type {
   DecisionType,
   GateDecision,
   StripComputation,
+  StripTick,
   TrailPoi,
   VolcanoLevel,
   ZoneRecommendation,
@@ -99,13 +100,184 @@ export function getOpenKm(
   return poi ? poi.km : decision.openUntilKm;
 }
 
+export function formatTrailSummarySentence(params: {
+  hasTrail: boolean;
+  zoneLabel: string;
+  hasZoneCut: boolean;
+  pois: TrailPoi[];
+  totalKm: number;
+  poiInZoneIds: string[];
+}): string {
+  const { hasTrail, zoneLabel, hasZoneCut, pois, totalKm, poiInZoneIds } =
+    params;
+  if (!hasTrail) {
+    return "Status dan rekomendasi tetap tampil. Unggah garis jalur gerbang ini (GPX) agar bagian jalur yang terkena bisa dihitung.";
+  }
+  if (!hasZoneCut) {
+    return "Tidak ada bagian jalur yang bisa dihitung. Hasil kosong bukan berarti tanpa bahaya; baca teks resminya.";
+  }
+
+  const mids = pois.filter((p) => p.km > 0 && p.km < totalKm);
+  if (mids.length <= 3) {
+    return `Dihitung dari ${zoneLabel}. ${mids
+      .map(
+        (p) =>
+          `${p.name} (km ${formatKm(p.km)}) ${
+            poiInZoneIds.includes(p.id) ? "ikut masuk zona" : "di luar zona"
+          }`
+      )
+      .join(", ")}.`;
+  }
+
+  const inZone = pois.filter((p) => poiInZoneIds.includes(p.id));
+  const outZone = pois.filter((p) => !poiInZoneIds.includes(p.id));
+  if (inZone.length === 0) {
+    return `Dihitung dari ${zoneLabel}. Semua ${pois.length} titik di luar zona.`;
+  }
+
+  const firstIn = inZone[0];
+  const lastOut = outZone.length > 0 ? outZone[outZone.length - 1] : null;
+  return `Dihitung dari ${zoneLabel}. ${inZone.length} dari ${pois.length} titik ikut masuk zona, mulai ${firstIn.name} (km ${formatKm(firstIn.km)}).${
+    lastOut
+      ? ` Titik terakhir di luar zona: ${lastOut.name} (km ${formatKm(lastOut.km)}).`
+      : ""
+  }`;
+}
+
+export function layoutStripTicks(params: {
+  pois: Array<{ id: string; name: string; km: number }>;
+  totalKm: number;
+  openKm: number | null;
+  openUntilPoiId?: string | null;
+  zoneStartKm: number | null;
+  stripWidthPx?: number;
+}): { ticks: StripTick[]; hasSecondRow: boolean } {
+  const {
+    pois,
+    totalKm,
+    openKm,
+    openUntilPoiId,
+    zoneStartKm,
+    stripWidthPx = 560,
+  } = params;
+
+  if (pois.length === 0 || totalKm <= 0) {
+    return { ticks: [], hasSecondRow: false };
+  }
+
+  const pct = (km: number) =>
+    Math.min(100, Math.max(0, Math.round((km / totalKm) * 1000) / 10));
+
+  const firstInZoneIdx =
+    zoneStartKm !== null
+      ? pois.findIndex((p) => p.km >= zoneStartKm - 0.001)
+      : -1;
+
+  const allowOrdinaryLabels = pois.length <= 6;
+
+  const baseTicks = pois.map((poi, idx) => {
+    const isFirst = idx === 0;
+    const isLast = idx === pois.length - 1;
+    const isOpenBoundary =
+      !isFirst &&
+      !isLast &&
+      ((openUntilPoiId && poi.id === openUntilPoiId) ||
+        (openKm !== null && Math.abs(poi.km - openKm) < 0.01));
+    const isFirstInZone = !isFirst && !isLast && idx === firstInZoneIdx;
+
+    const priority = isFirst
+      ? 0
+      : isLast
+        ? 1
+        : isOpenBoundary
+          ? 2
+          : isFirstInZone
+            ? 3
+            : 4;
+
+    const leftPct = pct(poi.km);
+    return {
+      id: poi.id,
+      name: poi.name,
+      km: poi.km,
+      leftPct,
+      position: isFirst
+        ? ("first" as const)
+        : isLast
+          ? ("last" as const)
+          : ("middle" as const),
+      priority,
+      showLabel: false,
+      row: 0 as 0 | 1,
+      labelLeftPct: leftPct,
+      isSmallDot: priority === 4 && !allowOrdinaryLabels,
+    };
+  });
+
+  const order = baseTicks
+    .map((tick, idx) => ({ tick, idx }))
+    .filter(({ tick }) => tick.priority < 4 || allowOrdinaryLabels)
+    .sort((a, b) => a.tick.priority - b.tick.priority || a.tick.km - b.tick.km);
+
+  const row0: Array<[number, number]> = [];
+  const row1: Array<[number, number]> = [];
+  const gapPct = (8 / stripWidthPx) * 100;
+
+  const overlaps = (
+    placed: Array<[number, number]>,
+    start: number,
+    end: number
+  ) => placed.some(([s, e]) => start < e + gapPct && end > s - gapPct);
+
+  for (const { tick } of order) {
+    const labelText = `${tick.name} ${formatKm(tick.km)}`;
+    const estPx = labelText.length * 6.8 + 10;
+    const wPct = Math.min(48, (estPx / stripWidthPx) * 100);
+
+    let start: number;
+    let end: number;
+    let labelLeftPct: number;
+
+    if (tick.position === "first") {
+      start = 0;
+      end = wPct;
+      labelLeftPct = 0;
+    } else if (tick.position === "last") {
+      start = Math.max(0, 100 - wPct);
+      end = 100;
+      labelLeftPct = 100;
+    } else {
+      start = Math.min(100 - wPct, Math.max(0, tick.leftPct - wPct / 2));
+      end = start + wPct;
+      labelLeftPct = Number((start + wPct / 2).toFixed(1));
+    }
+
+    if (!overlaps(row0, start, end)) {
+      row0.push([start, end]);
+      tick.showLabel = true;
+      tick.row = 0;
+      tick.labelLeftPct = labelLeftPct;
+    } else if (!overlaps(row1, start, end)) {
+      row1.push([start, end]);
+      tick.showLabel = true;
+      tick.row = 1;
+      tick.labelLeftPct = labelLeftPct;
+    } else {
+      tick.showLabel = false;
+    }
+  }
+
+  return { ticks: baseTicks, hasSecondRow: row1.length > 0 };
+}
+
 export function computeStrip(
   totalKm: number,
   pois: TrailPoi[],
   decision: GateDecision | null,
   zone: ZoneRecommendation,
   hasTrail = true,
-  jalurBerubah = false
+  jalurBerubah = false,
+  stripWidthPx = 560
 ): StripComputation {
   if (!hasTrail || totalKm <= 0) {
     return {
@@ -138,18 +310,14 @@ export function computeStrip(
       ? Math.max(0, pct(zoneEndKm) - pct(zoneStartKm))
       : 0;
 
-  const ticks = pois.map((poi, idx) => ({
-    id: poi.id,
-    name: poi.name,
-    km: poi.km,
-    leftPct: pct(poi.km),
-    position:
-      idx === 0
-        ? ("first" as const)
-        : idx === pois.length - 1
-          ? ("last" as const)
-          : ("middle" as const),
-  }));
+  const { ticks, hasSecondRow } = layoutStripTicks({
+    pois,
+    totalKm,
+    openKm,
+    openUntilPoiId: jalurBerubah ? null : decision?.openUntilPoiId,
+    zoneStartKm,
+    stripWidthPx,
+  });
 
   let hasOverlap = false;
   let overlapRange: [number, number] | null = null;
@@ -201,6 +369,7 @@ export function computeStrip(
     note,
     ariaLabel,
     ticks,
+    hasSecondRow,
   };
 }
 

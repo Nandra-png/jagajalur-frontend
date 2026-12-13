@@ -15,6 +15,7 @@ import {
   formatKm,
   formatTimeWib,
   formatTodayIso,
+  formatTrailSummarySentence,
   OFFICIAL_LEVEL_LABELS,
   smsSegmentCount,
 } from "./format";
@@ -953,19 +954,14 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
           .map((p) => p.id)
       : [];
 
-  const mids = gate.pois.filter((p) => p.km > 0 && p.km < gate.totalKm);
-  const summarySentence = !gate.hasTrail
-    ? "Status dan rekomendasi tetap tampil. Unggah garis jalur gerbang ini (GPX) agar bagian jalur yang terkena bisa dihitung."
-    : zone.cutKm
-      ? `Dihitung dari ${zone.label}. ${mids
-          .map(
-            (p) =>
-              `${p.name} (km ${formatKm(p.km)}) ${
-                poiInZoneIds.includes(p.id) ? "ikut masuk zona" : "di luar zona"
-              }`
-          )
-          .join(", ")}.`
-      : "Tidak ada bagian jalur yang bisa dihitung. Hasil kosong bukan berarti tanpa bahaya; baca teks resminya.";
+  const summarySentence = formatTrailSummarySentence({
+    hasTrail: gate.hasTrail,
+    zoneLabel: zone.label,
+    hasZoneCut: Boolean(zone.cutKm),
+    pois: gate.pois,
+    totalKm: gate.totalKm,
+    poiInZoneIds,
+  });
 
   const cutRangeLabel =
     gate.hasTrail && zone.cutKm

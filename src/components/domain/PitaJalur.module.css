@@ -57,6 +57,14 @@
   z-index: 4;
 }
 
+.poiDotSmall {
+  top: 8px;
+  width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  box-shadow: 0 0 0 1.5px var(--ink-2);
+}
+
 .poiDotFirst {
   margin-left: 0;
 }
@@ -82,6 +90,14 @@
   position: relative;
   height: 20px;
   margin-top: 6px;
+}
+
+.axisTwoRows {
+  height: 40px;
+}
+
+.tickRow2 {
+  top: 20px;
 }
 
 .axisStacked {

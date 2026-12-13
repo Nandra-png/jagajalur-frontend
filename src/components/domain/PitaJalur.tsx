@@ -20,17 +20,9 @@ export function PitaJalur({
 }: PitaJalurProps) {
   const hasOpen = strip.openKm !== null;
   const hasZone = strip.zoneStartKm !== null && strip.zoneEndKm !== null;
-  const visibleTicks = strip.ticks.reduce<typeof strip.ticks>((acc, tick, idx) => {
-    const isFirst = idx === 0;
-    const isLast = idx === strip.ticks.length - 1;
-    const prevPct = acc.length > 0 ? acc[acc.length - 1].leftPct : -Infinity;
-    const tooClosePrev = !isFirst && tick.leftPct - prevPct < 16;
-    const tooCloseEnd = !isLast && 100 - tick.leftPct < 16;
-    if (isFirst || isLast || (!tooClosePrev && !tooCloseEnd)) {
-      acc.push(tick);
-    }
-    return acc;
-  }, []);
+  const visibleTicks = strip.ticks.filter((t) => t.showLabel !== false);
+  const hasSecondRow =
+    Boolean(strip.hasSecondRow) || visibleTicks.some((t) => t.row === 1);
 
   return (
     <div
@@ -68,6 +60,7 @@ export function PitaJalur({
               key={tick.id}
               className={[
                 styles.poiDot,
+                tick.isSmallDot ? styles.poiDotSmall : "",
                 tick.position === "first" ? styles.poiDotFirst : "",
                 tick.position === "last" ? styles.poiDotLast : "",
               ]
@@ -79,7 +72,11 @@ export function PitaJalur({
         </div>
 
         <div
-          className={[styles.axis, stackedTicks ? styles.axisStacked : ""]
+          className={[
+            styles.axis,
+            hasSecondRow ? styles.axisTwoRows : "",
+            stackedTicks ? styles.axisStacked : "",
+          ]
             .filter(Boolean)
             .join(" ")}
         >
@@ -88,12 +85,13 @@ export function PitaJalur({
               key={tick.id}
               className={[
                 styles.tick,
+                tick.row === 1 ? styles.tickRow2 : "",
                 tick.position === "first" ? styles.tickFirst : "",
                 tick.position === "last" ? styles.tickLast : "",
               ]
                 .filter(Boolean)
                 .join(" ")}
-              style={{ left: `${tick.leftPct}%` }}
+              style={{ left: `${tick.labelLeftPct ?? tick.leftPct}%` }}
             >
               {tick.name}{" "}
               <span className={styles.tickKm}>{formatKm(tick.km)}</span>

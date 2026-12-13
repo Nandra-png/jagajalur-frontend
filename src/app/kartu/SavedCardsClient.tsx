@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { AppShell } from "@/components/domain/AppShell";
 import { jamWIB } from "@/components/kartu/format";
 import { Atribusi } from "@/components/domain/Atribusi";
@@ -98,49 +98,75 @@ export function SavedCardsClient({
             <h2>Tersimpan di perangkat (offline)</h2>
             <div className={styles.list}>
               {savedCards.map((c) => (
-                <Link
-                  key={c.code}
-                  href={`/k/${c.code}`}
-                  className={styles.item}
-                >
-                  <div className={styles.itemLeft}>
-                    <span className={styles.itemTitle}>
-                      {c.tripCode} · {c.volcano} ({c.gateName})
-                    </span>
-                    <span className="text-small muted">
-                      {c.decisionText} · data per {jamWIB(c.dataAt)} WIB
-                    </span>
-                  </div>
-                  <span className={styles.itemRight}>
-                    <span className={styles.itemCode} translate="no">
+                <div key={c.code} className={styles.savedRow}>
+                  <Link href={`/k/${c.code}`} className={styles.savedLink}>
+                    <div className={styles.itemLeft}>
+                      <span className={styles.itemTitle}>
+                        {c.tripCode} · {c.volcano} ({c.gateName})
+                      </span>
+                      <span className="text-small muted">
+                        {c.decisionText} · data per {jamWIB(c.dataAt)} WIB
+                      </span>
+                    </div>
+                    <ChevronRight
+                      size={16}
+                      strokeWidth={2}
+                      className={styles.savedChevron}
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <div className={styles.savedMetaRow}>
+                    <Link
+                      href={`/k/${c.code}`}
+                      className={styles.savedCodeLink}
+                      translate="no"
+                    >
                       {c.code}
-                    </span>
+                    </Link>
                     <button
                       type="button"
+                      className={styles.deleteBtn}
                       onClick={() => void handleDelete(c.code)}
                       aria-label={`Hapus kartu ${c.code} dari perangkat ini`}
                     >
-                      Hapus
+                      <Trash2 size={14} strokeWidth={2} aria-hidden="true" />
+                      <span>Hapus</span>
                     </button>
-                    <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
-                  </span>
-                </Link>
+                  </div>
+                </div>
               ))}
             </div>
-            <div style={{ marginTop: 12 }}>
+            <div className={styles.savedFooter}>
               {confirmClear ? (
-                <span>
-                  Hapus semua kartu di perangkat ini?{" "}
-                  <button type="button" onClick={() => void handleClearAll()}>
-                    Ya, hapus
-                  </button>{" "}
-                  <button type="button" onClick={() => setConfirmClear(false)}>
-                    Batal
-                  </button>
-                </span>
+                <div className={styles.confirmBar} role="alert">
+                  <span className={styles.confirmText}>
+                    Hapus semua kartu di perangkat ini?
+                  </span>
+                  <div className={styles.confirmActions}>
+                    <button
+                      type="button"
+                      className={styles.confirmCancelBtn}
+                      onClick={() => setConfirmClear(false)}
+                    >
+                      Batal
+                    </button>
+                    <button
+                      type="button"
+                      className={styles.confirmDangerBtn}
+                      onClick={() => void handleClearAll()}
+                    >
+                      Ya, hapus
+                    </button>
+                  </div>
+                </div>
               ) : (
-                <button type="button" onClick={() => setConfirmClear(true)}>
-                  Hapus semua kartu di perangkat ini
+                <button
+                  type="button"
+                  className={styles.clearAllBtn}
+                  onClick={() => setConfirmClear(true)}
+                >
+                  <Trash2 size={15} strokeWidth={2} aria-hidden="true" />
+                  <span>Hapus semua kartu di perangkat ini</span>
                 </button>
               )}
             </div>

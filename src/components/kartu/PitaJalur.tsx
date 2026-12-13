@@ -1,3 +1,4 @@
+import { layoutStripTicks } from '@/lib/format';
 import styles from './KartuRombongan.module.css';
 import { km } from './format';
 
@@ -16,34 +17,42 @@ export function PitaJalur({ trailKm, openUntilKm, zone, pois }: Props) {
     (openUntilKm != null ? `Dibuka sampai km ${km(openUntilKm)}. ` : 'Tidak ada bagian dibuka. ') +
     (zone ? `Zona km ${km(zone.fromKm)} sampai ${km(zone.toKm)}.` : 'Tanpa zona berjarak.');
 
+  const { ticks, hasSecondRow } = layoutStripTicks({
+    pois: pois.map((p, idx) => ({ id: `${idx}-${p.name}`, name: p.name, km: p.km })),
+    totalKm: trailKm,
+    openKm: openUntilKm,
+    zoneStartKm: zone ? zone.fromKm : null,
+    stripWidthPx: 300,
+  });
+
+  const visibleTicks = ticks.filter((t) => t.showLabel !== false);
+
   return (
     <div className={styles.track} role="img" aria-label={aria}>
       <div className={styles.rail}>
         <span className={styles.trail} />
         {openUntilKm != null && (
-          <>
-            <span className={styles.open} style={{ width: `${pct(openUntilKm, trailKm)}%` }} />
-          </>
+          <span className={styles.open} style={{ width: `${pct(openUntilKm, trailKm)}%` }} />
         )}
         {zone && (
           <span className={styles.zone}
             style={{ left: `${pct(zone.fromKm, trailKm)}%`, width: `${pct(zone.toKm - zone.fromKm, trailKm)}%` }} />
         )}
-        {pois.map((p, i) => (
-          <span key={p.name + p.km}
-            className={`${styles.dot} ${i === 0 ? styles.first : ''} ${i === pois.length - 1 ? styles.last : ''}`}
-            style={{ left: `${pct(p.km, trailKm)}%` }} />
+        {ticks.map((t) => (
+          <span key={t.id}
+            className={`${styles.dot} ${t.isSmallDot ? styles.dotSmall : ''} ${t.position === 'first' ? styles.first : ''} ${t.position === 'last' ? styles.last : ''}`}
+            style={{ left: `${t.leftPct}%` }} />
         ))}
         {openUntilKm != null && (
           <span className={styles.end} style={{ left: `${pct(openUntilKm, trailKm)}%` }} title="Batas dibuka" />
         )}
       </div>
-      <div className={styles.axis}>
-        {pois.map((p, i) => (
-          <span key={p.name + p.km}
-            className={`${styles.tick} ${i === 0 ? styles.first : ''} ${i === pois.length - 1 ? styles.last : ''}`}
-            style={{ left: `${pct(p.km, trailKm)}%` }}>
-            {p.name}<span>{km(p.km)}</span>
+      <div className={`${styles.axis} ${hasSecondRow ? styles.axisTwo : ''}`}>
+        {visibleTicks.map((t) => (
+          <span key={t.id}
+            className={`${styles.tick} ${t.row === 1 ? styles.tickRow2 : ''} ${t.position === 'first' ? styles.first : ''} ${t.position === 'last' ? styles.last : ''}`}
+            style={{ left: `${t.labelLeftPct ?? t.leftPct}%` }}>
+            {t.name}<span>{km(t.km)}</span>
           </span>
         ))}
       </div>
