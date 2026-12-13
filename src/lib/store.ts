@@ -1,4 +1,7 @@
 import type { KartuData } from "@/components/kartu/types";
+import semeruOsmGeoJson from "@/components/peta-nyata/jalur-semeru-osm.json";
+import { jalurKm, jarakKm, kmTeks, type LonLat } from "@/components/peta-nyata/geo";
+import type { PetaNyataData } from "@/components/peta-nyata/types";
 import {
   encryptPhone,
   generateCode,
@@ -775,6 +778,126 @@ export function getActiveUnackedAlert(): EmergencyAlert | null {
   return store.alerts.find((a) => !a.acked) ?? null;
 }
 
+function buildPetaNyataForGate(
+  gate: InternalGate,
+  zone: ZoneRecommendation,
+  decision: GateDecision | null,
+  perluDiperiksa: boolean
+): PetaNyataData | null {
+  if (!gate.hasTrail) return null;
+
+  let route: LonLat[];
+  let summit: LonLat;
+  let pois: PetaNyataData["pois"];
+  let totalKm: number;
+  let title: string;
+  let cutKm: number | null;
+
+  if (gate.id === "SMR") {
+    route = semeruOsmGeoJson.features[0].geometry.coordinates as LonLat[];
+    summit = [112.92248, -8.1078426];
+    const J = jalurKm(route);
+    totalKm = J.total;
+    const kmOf = (p: LonLat) => J.kmTerdekat(p);
+    const rk: LonLat = [112.9194761, -8.0462986];
+    const kmPos: LonLat = [112.9177174, -8.0876763];
+    const arPos: LonLat = [112.9199737, -8.0976748];
+
+    pois = [
+      { id: "g", name: "Gerbang Ranu Pane", at: route[0], km: 0, kind: "gate" },
+      { id: "rk", name: "Ranu Kumbolo", at: rk, km: kmOf(rk), kind: "camp" },
+      { id: "km", name: "Kalimati", at: kmPos, km: kmOf(kmPos), kind: "camp" },
+      { id: "ar", name: "Arcopodo", at: arPos, km: kmOf(arPos), kind: "camp" },
+      { id: "pk", name: "Puncak Mahameru", at: summit, km: totalKm, kind: "top" },
+    ];
+    title = "G. Semeru · Ranu Pane";
+
+    if (zone.punya_jarak && zone.radiusKm != null) {
+      let foundCut: number | null = null;
+      for (let i = 0; i < route.length; i++) {
+        if (jarakKm(route[i], summit) <= zone.radiusKm) {
+          foundCut = J.cum[i];
+          break;
+        }
+      }
+      cutKm = foundCut;
+    } else {
+      cutKm = null;
+    }
+  } else {
+    route = gate.pois.map((p) => p.coords as LonLat);
+    summit = gate.summit as LonLat;
+    const J = jalurKm(route);
+    totalKm = J.total > 0 ? J.total : gate.totalKm;
+    pois = gate.pois.map((p, idx) => ({
+      id: p.id,
+      name: p.name,
+      at: p.coords as LonLat,
+      km: p.km,
+      kind: idx === 0 ? "gate" : idx === gate.pois.length - 1 ? "top" : "camp",
+    }));
+    const gateLabel = gate.gateShort.replace(/^Gerbang\s+/i, "");
+    title = `${gate.volcanoName} · ${gateLabel}`;
+    cutKm = zone.punya_jarak && zone.cutKm ? zone.cutKm[0] : null;
+  }
+
+  let open: PetaNyataData["open"];
+  let decisionSummary: string;
+
+  if (perluDiperiksa || !decision) {
+    open = { km: null, type: null };
+    decisionSummary = perluDiperiksa ? "Perlu diperiksa ulang" : "Belum diputuskan";
+  } else if (decision.decision === "buka_penuh") {
+    open = { km: totalKm, type: "buka_penuh" };
+    decisionSummary = "Dibuka penuh sampai puncak";
+  } else if (decision.decision === "tutup") {
+    open = { km: null, type: "tutup" };
+    decisionSummary = "Ditutup hari ini";
+  } else {
+    const matchedPoi = pois.find((p) => p.id === decision.openUntilPoiId);
+    const openKm = matchedPoi ? matchedPoi.km : decision.openUntilKm;
+    const openName = matchedPoi?.name ?? decision.openUntilPoiName ?? "titik batas";
+    open = { km: openKm, type: "buka_sampai" };
+    decisionSummary =
+      openKm != null
+        ? `Dibuka sampai ${openName} (km ${kmTeks(openKm)})`
+        : `Dibuka sampai ${openName}`;
+  }
+
+  const sector =
+    zone.punya_jarak &&
+    zone.sectorKm != null &&
+    zone.sectorBearingDeg != null &&
+    zone.sectorSpreadDeg != null
+      ? {
+          fromDeg: zone.sectorBearingDeg - zone.sectorSpreadDeg / 2,
+          toDeg: zone.sectorBearingDeg + zone.sectorSpreadDeg / 2,
+          km: zone.sectorKm,
+        }
+      : null;
+
+  const aria =
+    cutKm != null
+      ? `Peta 3D jalur ${gate.shortName} dari ${pois[0]?.name ?? "Gerbang"} ke ${pois[pois.length - 1]?.name ?? "Puncak"}. Zona ${zone.label} memotong jalur mulai km ${kmTeks(cutKm)}.`
+      : `Peta 3D jalur ${gate.shortName}. Rekomendasi tanpa jarak, zona tidak dihitung.`;
+
+  return {
+    key: gate.id,
+    title,
+    subtitle: `${decisionSummary} · ${kmTeks(totalKm)} km jalur`,
+    aria,
+    route,
+    summit,
+    pois,
+    zone: {
+      radiusKm: zone.punya_jarak ? zone.radiusKm : null,
+      sector,
+      cutKm,
+    },
+    open,
+  };
+}
+
 export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
   const store = getStore();
   const gateId = gateIdRaw.toUpperCase();
@@ -855,6 +978,7 @@ export function getGateBoard(gateIdRaw: string): GateBoardResponse | null {
       poiInZoneIds,
     },
     geojson: buildGateGeoJson(gate, zone),
+    peta: buildPetaNyataForGate(gate, zone, decision, Boolean(needReason)),
     trips,
     activeAlert: getActiveUnackedAlert(),
     dataTimeWib: store.isStale

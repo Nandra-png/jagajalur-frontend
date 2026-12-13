@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -15,7 +16,10 @@ import { Atribusi } from "@/components/domain/Atribusi";
 import { PilihGerbang } from "@/components/domain/PilihGerbang";
 import { PitaJalur } from "@/components/domain/PitaJalur";
 import { StatusGunung } from "@/components/domain/StatusGunung";
-import { TrailMapLoader } from "@/components/domain/TrailMapLoader";
+import { keUnit } from "@/components/peta/contoh-data";
+import type { PetaData } from "@/components/peta/peta-engine";
+import { jalurKm } from "@/components/peta-nyata/geo";
+import type { PetaNyataData } from "@/components/peta-nyata/types";
 import { Button } from "@/components/ui/Button";
 import { Card, CardHeader } from "@/components/ui/Card";
 import { StatusBanner } from "@/components/ui/StatusBanner";
@@ -23,6 +27,50 @@ import { Toast } from "@/components/ui/Toast";
 import { decisionOptionLabel, formatKm } from "@/lib/format";
 import type { DecisionType, GateBoardResponse, TripRecord } from "@/lib/types";
 import styles from "./GateBoard.module.css";
+
+const PetaNyata = dynamic(() => import("@/components/peta-nyata/PetaNyata"), {
+  ssr: false,
+  loading: () => (
+    <div className={styles.mapLoading} aria-busy="true">
+      Memuat peta jalur 3D…
+    </div>
+  ),
+});
+
+const PetaJalurCard = dynamic(() => import("@/components/peta/PetaJalur"), {
+  ssr: false,
+  loading: () => (
+    <div className={styles.mapLoading} aria-busy="true">
+      Memuat peta jalur…
+    </div>
+  ),
+});
+
+function buildPetaCanvas(peta: PetaNyataData): PetaData {
+  const ref = { lon: peta.summit[0], lat: peta.summit[1] };
+  const [sx, sy] = keUnit(peta.summit[0], peta.summit[1], ref);
+  const J = jalurKm(peta.route);
+
+  return {
+    key: peta.key,
+    title: peta.title,
+    subtitle: peta.subtitle,
+    aria: peta.aria,
+    totalKm: J.total,
+    trail: peta.route.map(([lon, lat]) => keUnit(lon, lat, ref)),
+    summit: { x: sx, y: sy },
+    pois: peta.pois.map((poi) => {
+      const [x, y] = keUnit(poi.at[0], poi.at[1], ref);
+      return { id: poi.id, name: poi.name, km: poi.km, x, y };
+    }),
+    zone: {
+      circles: peta.zone.radiusKm != null ? [peta.zone.radiusKm * 20] : [],
+      sector: Boolean(peta.zone.sector),
+      cutKm: peta.zone.cutKm,
+    },
+    open: peta.open,
+  };
+}
 
 const ALL_DECISION_OPTIONS: DecisionType[] = [
   "buka_penuh",
@@ -179,12 +227,10 @@ export function GateBoardClient({
     (p) => p.km > 0 && p.km < board.gate.totalKm
   );
   const activeTripCount = board.trips.filter((t) => t.status !== "turun").length;
-  const hasSector = board.rekomendasi.sectorKm !== null;
-  const mapAriaLabel = `${board.gate.volcanoName}: ${
-    board.trailCheck.hasZoneDistance && board.trailCheck.cutRangeLabel
-      ? `${board.trailCheck.cutRangeLabel} di dalam ${board.rekomendasi.label}`
-      : "tidak ada zona berjarak"
-  }`;
+  const petaCanvas = useMemo(
+    () => (board.peta ? buildPetaCanvas(board.peta) : null),
+    [board.peta]
+  );
 
   const freshTime = board.staleSinceWib ?? board.dataTimeWib;
 
@@ -282,18 +328,16 @@ export function GateBoardClient({
             {hasTrail ? <PitaJalur strip={board.strip} /> : null}
           </section>
 
-          <Card className={styles.order5} aria-labelledby="heading-peta">
-            <h2 id="heading-peta">Peta zona dan jalur</h2>
+          <section
+            className={`${styles.card} ${styles.order2}`}
+            aria-labelledby="h-map"
+          >
+            <h2 id="h-map">Peta zona dan jalur</h2>
 
-            {hasTrail ? (
-              <TrailMapLoader
-                volcanoName={board.gate.volcanoName}
-                summit={board.gate.summit}
-                pois={board.gate.pois}
-                poiInZoneIds={board.trailCheck.poiInZoneIds}
-                hasSector={hasSector}
-                ariaLabel={mapAriaLabel}
-                geojson={board.geojson}
+            {hasTrail && board.peta && petaCanvas ? (
+              <PetaNyata
+                data={board.peta}
+                cadangan={<PetaJalurCard data={petaCanvas} />}
               />
             ) : (
               <>
@@ -316,11 +360,11 @@ export function GateBoardClient({
                 </div>
               </>
             )}
-          </Card>
+          </section>
         </div>
 
         <div className={styles.col}>
-          <Card className={styles.order2} aria-labelledby="heading-rekomendasi">
+          <Card className={styles.order3} aria-labelledby="heading-rekomendasi">
             <CardHeader>
               <h2 id="heading-rekomendasi">Rekomendasi resmi</h2>
               {board.rekomendasi.isSimulated ? (
@@ -351,7 +395,7 @@ export function GateBoardClient({
             </div>
           </Card>
 
-          <Card className={styles.order3} aria-labelledby="heading-keputusan">
+          <Card className={styles.order4} aria-labelledby="heading-keputusan">
             <h2 id="heading-keputusan">Keputusan hari ini</h2>
 
             <div className={styles.stateBlock}>
@@ -489,7 +533,7 @@ export function GateBoardClient({
             </form>
           </Card>
 
-          <Card className={styles.order4} aria-labelledby="heading-rombongan">
+          <Card className={styles.order5} aria-labelledby="heading-rombongan">
             <CardHeader>
               <h2 id="heading-rombongan">
                 Rombongan{" "}

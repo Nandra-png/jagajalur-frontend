@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Archivo, Archivo_Narrow, IBM_Plex_Mono } from "next/font/google";
 import { SwRegister } from "@/components/SwRegister";
+import "@/components/peta/peta.css";
+import "@/components/peta-nyata/peta-nyata.css";
 import "./globals.css";
 
 const archivoNarrow = Archivo_Narrow({

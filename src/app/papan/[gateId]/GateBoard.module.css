@@ -110,6 +110,28 @@
   margin-top: var(--space-2);
 }
 
+/* Map Card container */
+.card {
+  background-color: var(--surface);
+  border-radius: var(--r-l);
+  padding: var(--space-4);
+  box-shadow: var(--shadow-1);
+}
+
+.card > h2 {
+  margin-bottom: var(--space-4);
+}
+
+.mapLoading {
+  aspect-ratio: 600 / 440;
+  border-radius: 12px;
+  background-color: var(--canvas-2);
+  color: var(--ink-2);
+  font-size: var(--text-small);
+  display: grid;
+  place-items: center;
+}
+
 /* Empty map state for gates without GPX trail */
 .emptyMap {
   aspect-ratio: 600 / 440;
@@ -471,6 +493,10 @@
 
   .answerCard {
     padding: 22px var(--space-6);
+  }
+
+  .card {
+    padding: var(--space-5) 22px;
   }
 
   .bigHeadline {

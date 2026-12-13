@@ -5,7 +5,7 @@
  * apply immediately while online and work reliably when offline.
  */
 
-const CACHE_VERSION = "jagajalur-v2";
+const CACHE_VERSION = "jagajalur-v3";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 
@@ -45,11 +45,19 @@ self.addEventListener("activate", (event) => {
   );
 });
 
+const MAP_TILE_HOSTS = new Set([
+  "tiles.openfreemap.org",
+  "s3.amazonaws.com",
+  "tiles.maps.eox.at",
+]);
+
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
 
   const url = new URL(request.url);
+  // Map tiles (OpenFreeMap, AWS Terrarium DEM, EOX Sentinel-2): strictly network-only, never precached
+  if (MAP_TILE_HOSTS.has(url.hostname)) return;
   if (url.origin !== self.location.origin) return;
 
   // Never cache API responses in SW (card data is stored in IndexedDB with explicit timestamps)

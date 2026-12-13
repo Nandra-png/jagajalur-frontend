@@ -1,3 +1,5 @@
+import type { PetaNyataData } from "@/components/peta-nyata/types";
+
 export type VolcanoLevel = 1 | 2 | 3 | 4;
 
 export type DecisionType = "buka_penuh" | "buka_sampai" | "tutup";
@@ -204,6 +206,7 @@ export interface GateBoardResponse {
     cut: GeoFeatureCollection;
     contours: GeoFeatureCollection;
   };
+  peta: PetaNyataData | null;
   trips: TripRecord[];
   activeAlert: EmergencyAlert | null;
   dataTimeWib: string;

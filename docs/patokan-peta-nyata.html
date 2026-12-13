@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JagaJalur · Demo peta 3D nyata · G. Semeru</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Archivo+Narrow:wght@600;700&display=swap">
+<style>
+:root{--body:'Archivo',system-ui,sans-serif;--display:'Archivo Narrow','Archivo',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:#EDF1EE;color:#1C2A33;font-family:var(--body)}
+main{max-width:1040px;margin:0 auto;padding:24px 20px 48px;display:flex;flex-direction:column;gap:14px}
+h1{font:700 28px/1.15 var(--display);margin:0}
+.lead{margin:0;font-size:14px;color:#4A5A63;max-width:70ch}
+.card{background:#F7F9F7;border:1px solid #D6DED9;border-radius:16px;padding:20px}
+.card h2{font:600 22px/1.2 var(--display);margin:0 0 14px}
+.attr{font-size:12px;color:#4A5A63;line-height:1.5;margin:0}
+.stage{position:relative;border-radius:12px;overflow:hidden;background:#1B221E;container-type:inline-size;-webkit-user-select:none;user-select:none}
+#map{width:100%;aspect-ratio:16/10;min-height:420px}
+@container (max-width:520px){#map{aspect-ratio:3/4}}
+.nowebgl{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center;color:#fff;font-size:15px;background:#1B221E}
+.maplibregl-ctrl-attrib{font-size:11px}
+.pj-pop{z-index:3}
+</style>
+<style>
+/* JagaJalur · peta jalur 3D. Impor sekali di app/layout.tsx: import '@/components/peta/peta.css'; */
+.pj-wrap{display:flex;flex-direction:column;gap:8px}
+.pj-stage{position:relative;border-radius:12px;overflow:hidden;background:#1B221E;container-type:inline-size;color:#fff;-webkit-user-select:none;user-select:none;font-family:var(--body,'Archivo',system-ui,sans-serif)}
+.pj-cv{display:block;width:100%;aspect-ratio:600/440;cursor:grab;touch-action:pan-y;outline:none}
+.pj-cv:active{cursor:grabbing}
+.pj-cv:focus-visible{box-shadow:inset 0 0 0 3px #8BEFE2}
+.pj-pins{position:absolute;inset:0;pointer-events:none}
+.pj-pin{pointer-events:auto;position:absolute;left:-200px;top:-200px;width:44px;height:44px;margin:-22px 0 0 -22px;padding:0;border:0;background:transparent;cursor:pointer;display:grid;place-items:center;transition:opacity .15s ease-out}
+.pj-pin .dot{width:32px;height:32px;border-radius:50%;background:rgba(22,28,25,.72);border:2px solid rgba(255,255,255,.92);display:grid;place-items:center;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);box-shadow:0 4px 14px rgba(0,0,0,.4);transition:transform .15s ease-out,background-color .15s ease-out}
+.pj-pin svg{width:17px;height:17px;fill:none;stroke:#fff;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.pj-pin.z .dot{border-color:#FF6B60}
+.pj-pin:hover .dot{transform:scale(1.08)}
+.pj-pin.on .dot{background:#fff;transform:scale(1.14)}
+.pj-pin.on svg{stroke:#16201B}
+.pj-pin .nm{position:absolute;left:40px;top:50%;transform:translateY(-50%);white-space:nowrap;font-weight:600;font-size:14px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.5);pointer-events:none}
+.pj-pin.flip .nm{left:auto;right:40px}
+.pj-pin:focus-visible{outline:none}
+.pj-pin:focus-visible .dot{box-shadow:0 0 0 3px #8BEFE2,0 4px 14px rgba(0,0,0,.4)}
+.pj-head{position:absolute;left:16px;top:14px;right:140px;display:flex;flex-direction:column;gap:2px;pointer-events:none;text-shadow:0 1px 8px rgba(0,0,0,.45)}
+.pj-head b{font:600 22px/1.15 var(--display,'Archivo Narrow',sans-serif);letter-spacing:-.01em}
+.pj-head>span{font-size:13px;line-height:1.35;color:rgba(255,255,255,.88)}
+.pj-seg,.pj-ctl button,.pj-chip{background:rgba(20,26,23,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16)}
+.pj-seg{position:absolute;right:12px;top:12px;display:inline-flex;padding:3px;border-radius:999px}
+.pj-seg button{appearance:none;border:0;background:transparent;min-height:36px;min-width:48px;padding:0 12px;border-radius:999px;font-weight:600;font-size:14px;font-family:inherit;color:rgba(255,255,255,.78);cursor:pointer}
+.pj-seg button.on{background:#fff;color:#16201B}
+.pj-seg button:focus-visible,.pj-ctl button:focus-visible,.pj-pop .x:focus-visible,.pj-fly:focus-visible{outline:3px solid #8BEFE2;outline-offset:2px}
+.pj-ctl{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:8px}
+.pj-ctl button{appearance:none;width:44px;height:44px;border-radius:50%;color:#fff;font-weight:500;font-size:22px;line-height:1;font-family:inherit;display:grid;place-items:center;cursor:pointer;padding:0;transition:background-color .15s ease-out}
+.pj-ctl button:hover{background:rgba(20,26,23,.8)}
+.pj-ctl svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pj-needle{display:block;width:12px;height:22px;position:relative;transition:transform .2s ease-out}
+.pj-needle::before,.pj-needle::after{content:"";position:absolute;left:0;border-left:6px solid transparent;border-right:6px solid transparent}
+.pj-needle::before{top:0;border-bottom:11px solid #FF6B60}
+.pj-needle::after{bottom:0;border-top:11px solid rgba(255,255,255,.85)}
+.pj-chip{position:absolute;left:12px;bottom:12px;max-width:calc(100% - 84px);display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 14px;border-radius:999px;font-size:13px;font-weight:500;color:#fff}
+.pj-chip i{width:8px;height:8px;border-radius:50%;flex:none;background:#FF6B60}
+.pj-chip i.n{background:rgba(255,255,255,.6)}
+.pj-chip.fly i{background:#8BEFE2}
+.pj-chip span{font-variant-numeric:tabular-nums}
+.pj-chip span.in{color:#FFB4AD}
+.pj-fly{position:absolute;left:12px;bottom:58px;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px 0 12px;border-radius:999px;background:#fff;color:#16201B;border:0;font-weight:600;font-size:14px;font-family:inherit;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.35);transition:transform .15s ease-out}
+.pj-fly[hidden]{display:none}
+.pj-fly:hover{transform:translateY(-1px)}
+.pj-fly svg{width:14px;height:14px;fill:currentColor}
+.pj-pop{position:absolute;width:236px;padding:14px 16px 12px;border-radius:18px;background:#fff;color:#1C2A33;box-shadow:0 2px 4px rgba(0,0,0,.12),0 14px 32px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:10px}
+.pj-pop[hidden]{display:none}
+.pj-pop.r{transform:translateX(18px)}
+.pj-pop.l{transform:translateX(calc(-100% - 18px))}
+.pj-pop .t{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.pj-pop .t b{font:600 18px/1.2 var(--display,'Archivo Narrow',sans-serif);letter-spacing:-.01em}
+.pj-tag{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:24px;padding:0 9px;border-radius:999px;background:#E1E8E3;font-size:12px;font-weight:500;color:#4A5A63;white-space:nowrap}
+.pj-tag em{font-style:normal}
+.pj-tag i{width:7px;height:7px;border-radius:50%;background:#0F6B70}
+.pj-tag.in{background:#FBE9E7;color:#8E241F}
+.pj-tag.in i{background:#BE2E28}
+.pj-tag.na i{background:#8A9690}
+.pj-pop dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 14px}
+.pj-pop dl>div{display:contents}
+.pj-pop dt{font-size:13px;color:#4A5A63}
+.pj-pop dd{margin:0;font-size:14px;font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
+.pj-mini{display:block;width:100%;height:16px}
+.pj-pop .x{position:absolute;left:50%;bottom:-56px;transform:translateX(-50%);appearance:none;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(20,26,23,.62);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:grid;place-items:center;padding:0}
+.pj-hint{margin:0;font-size:13px;color:#4A5A63}
+.pj-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:4px;font-size:13px;color:#4A5A63}
+.pj-legend span{display:inline-flex;align-items:center;gap:6px}
+.pj-legend i{display:inline-block;width:16px;height:8px;border-radius:2px}
+@container (max-width:520px){
+  .pj-cv{aspect-ratio:600/640}
+  .pj-head{right:120px;left:12px;top:12px}
+  .pj-head b{font-size:18px}
+  .pj-head>span{display:none}
+  .pj-pin .nm{font-size:13px}
+  .pj-pop{left:12px!important;right:68px;top:auto!important;bottom:60px;width:auto;transform:none!important}
+  .pj-pop .x{left:auto;right:-60px;bottom:0;transform:none}
+  .pj-chip{max-width:calc(100% - 80px);font-size:12px;padding:0 12px}
+}
+@media (prefers-reduced-motion:reduce){.pj-needle,.pj-ctl button,.pj-pin,.pj-pin .dot,.pj-fly{transition:none}}
+/* kontrol ringkas: mode 2D/3D di deret kanan, lapisan lewat satu tombol */
+.pj-head{right:72px}
+.pj-ctl .pj-mode{font-size:13px;font-weight:700;letter-spacing:.02em}
+.pj-ctl .pj-mode.on{background:#fff;color:#16201B;border-color:#fff}
+.pj-lyr{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0;cursor:pointer;color:#fff;background:rgba(20,26,23,.58);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.16);transition:background-color .15s ease-out}
+.pj-lyr:hover{background:rgba(20,26,23,.8)}
+.pj-lyr[aria-expanded="true"]{background:#fff;color:#16201B;border-color:#fff}
+.pj-lyr:focus-visible{outline:3px solid #8BEFE2;outline-offset:2px}
+.pj-lyr svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.pj-lyrmenu{position:absolute;right:12px;top:62px;z-index:4;min-width:176px;padding:6px;border-radius:14px;background:#fff;color:#1C2A33;box-shadow:0 2px 4px rgba(0,0,0,.12),0 12px 28px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:2px}
+.pj-lyrmenu[hidden]{display:none}
+.pj-lyrmenu button{appearance:none;display:flex;align-items:center;gap:10px;min-height:44px;padding:0 10px;border:0;border-radius:10px;background:transparent;color:inherit;font-family:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.pj-lyrmenu button:hover{background:#EDF1EE}
+.pj-lyrmenu button:focus-visible{outline:3px solid #0F6B70;outline-offset:-3px}
+.pj-lyrmenu button[aria-checked="true"]{font-weight:600}
+.pj-lyrmenu .sw{width:28px;height:28px;border-radius:8px;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.pj-lyrmenu .sw.sat{background:linear-gradient(135deg,#2E4A33 0%,#55604A 45%,#8E897B 75%,#B3ADA2 100%)}
+.pj-lyrmenu .sw.topo{background:repeating-radial-gradient(circle at 35% 70%,#EEF2EA 0 3px,#C8B28E 3px 4px)}
+.pj-lyrmenu .ck{margin-left:auto;width:16px;height:16px;fill:none;stroke:#0F6B70;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;visibility:hidden}
+.pj-lyrmenu button[aria-checked="true"] .ck{visibility:visible}
+@container (max-width:520px){.pj-head{right:64px}}
+@media (prefers-reduced-motion:reduce){.pj-lyr{transition:none}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Demo peta 3D nyata · G. Semeru</h1>
+  <p class="lead">Medan, citra satelit, label, dan garis jalur di halaman ini adalah data nyata dari sumber terbuka. Zona radius 5 km dan keputusan "dibuka sampai Ranu Kumbolo" adalah <b>data contoh</b> untuk uji tampilan, bukan rekomendasi PVMBG terkini. Butuh internet dan browser dengan WebGL.</p>
+  <section class="card" aria-labelledby="h-map">
+    <h2 id="h-map">Peta zona dan jalur</h2>
+    <div class="pj-wrap">
+      <div class="stage pj-stage" id="stage">
+        <div id="map" role="region" aria-label="Peta 3D jalur Ranu Pane ke Puncak Mahameru, G. Semeru"></div>
+        <div class="pj-head" aria-hidden="true"><b>G. Semeru · Ranu Pane</b><span id="sub"></span></div>
+        <button type="button" class="pj-lyr" id="lyr" aria-haspopup="true" aria-expanded="false" aria-controls="lyrmenu" aria-label="Lapisan peta: Satelit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg></button>
+        <div class="pj-lyrmenu" id="lyrmenu" role="menu" aria-label="Lapisan peta" hidden>
+          <button type="button" role="menuitemradio" aria-checked="true" data-l="sat"><span class="sw sat" aria-hidden="true"></span>Satelit<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button>
+          <button type="button" role="menuitemradio" aria-checked="false" data-l="topo"><span class="sw topo" aria-hidden="true"></span>Topo<svg class="ck" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg></button>
+        </div>
+        <div class="pj-ctl">
+          <button type="button" class="pj-mode on" id="mode" aria-pressed="true" aria-label="Tampilan 3D aktif, ketuk untuk 2D">3D</button>
+          <button type="button" data-a="reset" aria-label="Kembalikan tampilan, utara ke atas"><span class="pj-needle" id="needle" aria-hidden="true"></span></button>
+          <button type="button" data-a="rot" aria-label="Putar 45 derajat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/></svg></button>
+          <button type="button" data-a="in" aria-label="Perbesar">+</button>
+          <button type="button" data-a="out" aria-label="Perkecil">−</button>
+        </div>
+        <button type="button" class="pj-fly" id="fly" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4v16l13-8z"/></svg><span>Telusuri jalur</span></button>
+        <div class="pj-chip" id="chip"><i></i><span></span></div>
+        <div class="pj-pop" id="pop" role="status" hidden>
+          <div class="t"><b></b><span class="pj-tag"><i></i><em></em></span></div>
+          <dl><div><dt>Dari gerbang</dt><dd data-f="km"></dd></div><div><dt>Keputusan</dt><dd data-f="dec"></dd></div></dl>
+          <svg class="pj-mini" viewBox="0 0 200 16" aria-hidden="true"><rect x="0" y="6" width="200" height="4" rx="2" fill="#DCE3DF"/><rect data-f="ow" x="0" y="6" height="4" rx="2" fill="#0F6B70"/><rect data-f="cw" y="6" height="4" rx="2" fill="#BE2E28"/><circle data-f="mx" cy="8" r="5.5" fill="#fff" stroke="#1C2A33" stroke-width="2.5"/></svg>
+          <button type="button" class="x" aria-label="Tutup keterangan">×</button>
+        </div>
+      </div>
+      <p class="pj-hint" id="hint">Seret untuk menggeser, klik kanan atau dua jari untuk memutar dan memiringkan, gulir untuk zoom. Ketuk titik untuk detail, atau Telusuri jalur.</p>
+      <div class="pj-legend" aria-hidden="true">
+        <span><i style="background: rgba(255,75,62,.25); box-shadow: inset 0 0 0 2px #E0453A"></i>Zona contoh radius 5 km</span>
+        <span><i style="background: #2FB8A8; height: 4px"></i>Bagian dibuka</span>
+        <span><i style="background: repeating-linear-gradient(90deg,#5C6B64 0 4px,transparent 4px 7px); height: 3px"></i>Belum dibuka</span>
+        <span><i style="background: #E0453A; height: 5px"></i>Bagian jalur di zona</span>
+        <span><i style="border: 1.5px dashed #BE2E28; background: transparent"></i>Sektor tenggara, lebar 45° perkiraan</span>
+      </div>
+    </div>
+  </section>
+  <p class="attr">Citra: Sentinel-2 cloudless 2016 oleh EOX IT Services GmbH (CC BY 4.0, berisi data Copernicus Sentinel 2016 yang diolah) · Ketinggian: Terrain Tiles di AWS Open Data (Mapzen/Tilezen; SRTM, ETOPO1 dan lainnya) · Peta, label, dan garis jalur: © kontributor OpenStreetMap (ODbL), gaya OpenFreeMap · Mesin peta: MapLibre GL JS (BSD-3).</p>
+  <p class="attr">Sumber status: MAGMA Indonesia, PVMBG · JagaJalur bukan kanal peringatan resmi PVMBG. Garis jalur dari OpenStreetMap, bukan jalur resmi TNBTS.</p>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-gl@5/dist/maplibre-gl.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/maplibre-contour@0/dist/index.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  const ROUTE = [[112.9447803, -8.0217997], [112.9445577, -8.0218608], [112.9444366, -8.0219495], [112.9439274, -8.0216616], [112.9438361, -8.021651], [112.9431307, -8.0215686], [112.9426613, -8.0215926], [112.9424678, -8.0213997], [112.9424387, -8.0212127], [112.9423579, -8.021081], [112.9437959, -8.021295], [112.9438764, -8.0213083], [112.94393, -8.0214066], [112.9442542, -8.0215644], [112.9443431, -8.0215819], [112.9450535, -8.0218193], [112.9450669, -8.0218804], [112.94496, -8.022052], [112.9449466, -8.0223893], [112.944901, -8.0225301], [112.944724, -8.0227399], [112.9444879, -8.0228408], [112.9437932, -8.0229869], [112.9437664, -8.0231728], [112.9436779, -8.0233322], [112.9437798, -8.0235048], [112.9437047, -8.0236243], [112.9428732, -8.0235447], [112.9423845, -8.0237381], [112.9421969, -8.0237529], [112.942082, -8.023704], [112.9414839, -8.0237571], [112.9403439, -8.0240201], [112.9395875, -8.024113], [112.9385415, -8.0243521], [112.9380989, -8.0245141], [112.9377636, -8.0245858], [112.9374762, -8.0245948], [112.9365835, -8.0249072], [112.935819, -8.0249656], [112.9356125, -8.025024], [112.935127, -8.0252843], [112.9347645, -8.0255563], [112.9339174, -8.0260572], [112.9332629, -8.0266043], [112.9327425, -8.026931], [112.9325203, -8.0270882], [112.9325231, -8.0271043], [112.9325199, -8.0271375], [112.932713, -8.0272019], [112.9333219, -8.0271966], [112.9338849, -8.0269666], [112.9344266, -8.0269666], [112.9348128, -8.0268948], [112.934325, -8.0277968], [112.9343465, -8.0278977], [112.9344347, -8.0279891], [112.9352956, -8.027612], [112.9354914, -8.0276305], [112.9356658, -8.0277075], [112.9359555, -8.0279227], [112.9358642, -8.0282627], [112.9357439, -8.0283864], [112.9357087, -8.0285601], [112.9357489, -8.0286478], [112.9358267, -8.0286743], [112.9361865, -8.0285883], [112.936508, -8.0283503], [112.9371279, -8.0282297], [112.9376747, -8.0283025], [112.9382384, -8.0289654], [112.9383614, -8.0291975], [112.9384016, -8.029503], [112.9383614, -8.0297208], [112.9379916, -8.0300464], [112.937664, -8.0301723], [112.9375625, -8.0304315], [112.9370609, -8.0304182], [112.9363953, -8.0300687], [112.9360386, -8.0301245], [112.9357463, -8.0302919], [112.935537, -8.0302838], [112.9353094, -8.0303438], [112.934832, -8.0305351], [112.9347457, -8.0306424], [112.9347783, -8.031053], [112.934714, -8.0312654], [112.9344187, -8.0315719], [112.9341105, -8.0317223], [112.933673, -8.0321483], [112.9333916, -8.0321738], [112.933268, -8.0321137], [112.9332173, -8.0321392], [112.9332092, -8.0323119], [112.93315, -8.0324271], [112.9327345, -8.0326067], [112.9324982, -8.0327857], [112.9324043, -8.0329185], [112.9321441, -8.0330061], [112.9322568, -8.0333939], [112.9326055, -8.0338188], [112.9328203, -8.0339452], [112.9330829, -8.0340844], [112.9335982, -8.0340648], [112.9338312, -8.0339915], [112.9340273, -8.0340037], [112.9342014, -8.0340844], [112.9342765, -8.0342013], [112.9338637, -8.0352041], [112.9338983, -8.0354097], [112.9337591, -8.0355945], [112.9337242, -8.0359929], [112.9338932, -8.0365321], [112.9340407, -8.036803], [112.9342955, -8.0370101], [112.934376, -8.0371429], [112.9343841, -8.0372491], [112.9342684, -8.0373219], [112.93392, -8.0373076], [112.9337135, -8.037374], [112.9336113, -8.037468], [112.9325894, -8.0379621], [112.932477, -8.0379981], [112.9321951, -8.0379646], [112.932022, -8.0383605], [112.9318289, -8.0384388], [112.9317673, -8.0388226], [112.9316482, -8.0391985], [112.9311738, -8.0396724], [112.9310256, -8.0399326], [112.9310659, -8.040007], [112.9315581, -8.0400496], [112.9313938, -8.0405469], [112.9314927, -8.040946], [112.9314682, -8.0411994], [112.9315272, -8.0414119], [112.9318869, -8.0418809], [112.9322892, -8.0422395], [112.9323211, -8.0423203], [112.9323095, -8.043367], [112.9321236, -8.0438813], [112.9317311, -8.0443599], [112.9314239, -8.0445246], [112.9312362, -8.0445021], [112.9308473, -8.0442046], [112.9307091, -8.0443069], [112.9303766, -8.0442749], [112.9301754, -8.0443374], [112.9301271, -8.0444629], [112.9301086, -8.0448687], [112.9300118, -8.0450557], [112.9289794, -8.0460931], [112.9288504, -8.0461101], [112.928552, -8.0459953], [112.9285232, -8.0459972], [112.9284313, -8.0460033], [112.9281155, -8.0465403], [112.9282643, -8.046956], [112.9281852, -8.0471512], [112.928039, -8.0472854], [112.9276785, -8.0473626], [112.9272665, -8.0476333], [112.9268856, -8.0476837], [112.9264632, -8.0478231], [112.925919, -8.0478353], [112.9251214, -8.0477793], [112.9249913, -8.0477448], [112.9248049, -8.0475994], [112.9246154, -8.0476998], [112.9244596, -8.0476876], [112.924133, -8.0474991], [112.9239875, -8.0473511], [112.9239205, -8.0470941], [112.9236147, -8.0470688], [112.9234484, -8.0469547], [112.923199, -8.0466572], [112.9229093, -8.0466446], [112.9226762, -8.0464914], [112.9223929, -8.0466121], [112.9222749, -8.0466148], [112.9215765, -8.0464649], [112.9210991, -8.0462073], [112.9207716, -8.0461154], [112.9197175, -8.0461924], [112.9194761, -8.0462986], [112.9185976, -8.046972], [112.9188162, -8.0478351], [112.9186236, -8.0491536], [112.918456, -8.049476], [112.9174943, -8.050655], [112.9175254, -8.0511651], [112.9166994, -8.0519676], [112.9157934, -8.0532628], [112.9158473, -8.0537359], [112.9161454, -8.0537993], [112.9168434, -8.0546095], [112.9168339, -8.0557555], [112.917164, -8.056153], [112.9172323, -8.0566009], [112.9165493, -8.0580474], [112.9166916, -8.0587894], [112.9175549, -8.0606962], [112.9175596, -8.0610209], [112.9169923, -8.0636062], [112.9165953, -8.064063], [112.9164934, -8.0643817], [112.9162949, -8.0656006], [112.9162788, -8.0659963], [112.9164175, -8.0661613], [112.9162074, -8.0674373], [112.9162705, -8.0680981], [112.9158835, -8.0690073], [112.9159408, -8.0692801], [112.9156627, -8.0702596], [112.915434, -8.070495], [112.915388, -8.070852], [112.9150035, -8.0714258], [112.9151291, -8.0715437], [112.9149912, -8.0722334], [112.914412, -8.0730949], [112.9140633, -8.0732732], [112.9137643, -8.0748994], [112.9132547, -8.0753522], [112.9133043, -8.0756138], [112.9130025, -8.0762405], [112.9129734, -8.0776562], [112.9133043, -8.0791205], [112.9132935, -8.0798255], [112.9138769, -8.0806833], [112.9143986, -8.0823045], [112.9146078, -8.0823895], [112.9146816, -8.0826896], [112.9146749, -8.083052], [112.9141894, -8.0834982], [112.9139656, -8.0842157], [112.9141599, -8.0846852], [112.9143181, -8.0848777], [112.9149096, -8.0850689], [112.9154929, -8.0859692], [112.9171693, -8.0872704], [112.9174096, -8.0876553], [112.9171908, -8.0881334], [112.9166194, -8.0885584], [112.9163834, -8.089501], [112.9161233, -8.0898462], [112.9158863, -8.0905645], [112.9159221, -8.0908368], [112.9164264, -8.0920974], [112.9168332, -8.0925691], [112.9170567, -8.0934498], [112.9171532, -8.0935454], [112.9173383, -8.0934418], [112.9174161, -8.0937492], [112.917974, -8.0941561], [112.9183763, -8.0942039], [112.9187434, -8.0945002], [112.9192333, -8.0945452], [112.9190817, -8.0950909], [112.9193526, -8.0964691], [112.9200393, -8.0976746], [112.9202593, -8.0997645], [112.9206857, -8.102088], [112.9207125, -8.1035113], [112.9210317, -8.1061667], [112.921316, -8.1070643], [112.9219707, -8.1077516]];
+  const SUMMIT = [112.92248, -8.1078426];
+  const ZONE_KM = 5;                       // CONTOH: radius dari teks rekomendasi
+  const kmFmt = (n) => n.toFixed(2).replace('.', ',');
+  const R = 6371.0088, rad = (d) => d * Math.PI / 180;
+  const hav = (a, b) => { const dLa = rad(b[1] - a[1]), dLo = rad(b[0] - a[0]); const s = Math.sin(dLa / 2) ** 2 + Math.cos(rad(a[1])) * Math.cos(rad(b[1])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(s)); };
+  const brg = (a, b) => { const y = Math.sin(rad(b[0] - a[0])) * Math.cos(rad(b[1])); const x = Math.cos(rad(a[1])) * Math.sin(rad(b[1])) - Math.sin(rad(a[1])) * Math.cos(rad(b[1])) * Math.cos(rad(b[0] - a[0])); return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360; };
+  const dest = (p, km, deg) => { const d = km / R, t = rad(deg), la = rad(p[1]), lo = rad(p[0]); const la2 = Math.asin(Math.sin(la) * Math.cos(d) + Math.cos(la) * Math.sin(d) * Math.cos(t)); const lo2 = lo + Math.atan2(Math.sin(t) * Math.sin(d) * Math.cos(la), Math.cos(d) - Math.sin(la) * Math.sin(la2)); return [lo2 * 180 / Math.PI, la2 * 180 / Math.PI]; };
+
+  // km kumulatif
+  const CUM = [0]; for (let i = 1; i < ROUTE.length; i++) CUM.push(CUM[i - 1] + hav(ROUTE[i - 1], ROUTE[i]));
+  const TOTAL = CUM[CUM.length - 1];
+  const nearestKm = (p) => { let bi = 0, bd = 1e9; ROUTE.forEach((q, i) => { const d = hav(p, q); if (d < bd) { bd = d; bi = i; } }); return CUM[bi]; };
+  const at = (km) => { km = Math.max(0, Math.min(TOTAL, km)); let i = 1; while (i < CUM.length - 1 && CUM[i] < km) i++; const u = (km - CUM[i - 1]) / Math.max(1e-9, CUM[i] - CUM[i - 1]); return [ROUTE[i - 1][0] + (ROUTE[i][0] - ROUTE[i - 1][0]) * u, ROUTE[i - 1][1] + (ROUTE[i][1] - ROUTE[i - 1][1]) * u]; };
+  const slice = (k0, k1) => { const out = [at(k0)]; for (let i = 0; i < ROUTE.length; i++) if (CUM[i] > k0 && CUM[i] < k1) out.push(ROUTE[i]); out.push(at(k1)); return out; };
+  let CUT = null; for (let i = 0; i < ROUTE.length; i++) if (hav(ROUTE[i], SUMMIT) <= ZONE_KM) { CUT = CUM[i]; break; }
+
+  const POIS = [
+    { id: 'g', name: 'Gerbang Ranu Pane', p: ROUTE[0], icon: 'M6 21V4M6 4h10l-2 3.5L16 11H6' },
+    { id: 'rk', name: 'Ranu Kumbolo', p: [112.9194761, -8.0462986], icon: 'M3 20 12 5l9 15M9 20l3-5 3 5' },
+    { id: 'km', name: 'Kalimati', p: [112.9177174, -8.0876763], icon: 'M3 20 12 5l9 15M9 20l3-5 3 5' },
+    { id: 'ar', name: 'Arcopodo', p: [112.9199737, -8.0976748], icon: 'M3 20 12 5l9 15M9 20l3-5 3 5' },
+    { id: 'pk', name: 'Puncak Mahameru', p: SUMMIT, icon: 'M3 19 9.5 8l3.5 5 2-3 6 9z' }
+  ].map((x) => Object.assign(x, { km: x.id === 'g' ? 0 : x.id === 'pk' ? TOTAL : nearestKm(x.p) }));
+  const OPEN = POIS.find((x) => x.id === 'rk').km;   // CONTOH keputusan: dibuka sampai Ranu Kumbolo
+  const inZ = (km) => CUT != null && km >= CUT - 0.001;
+
+  document.getElementById('sub').textContent = 'Dibuka sampai Ranu Kumbolo (km ' + kmFmt(OPEN) + ') · ' + kmFmt(TOTAL) + ' km jalur';
+  const chip = document.getElementById('chip');
+  const setChip = (txt, cls) => { chip.querySelector('span').textContent = txt; chip.querySelector('span').className = cls || ''; };
+  const restChip = () => { chip.classList.remove('fly'); chip.querySelector('i').className = ''; setChip('Batas dibuka km ' + kmFmt(OPEN) + ' · zona mulai km ' + kmFmt(CUT)); };
+  restChip();
+
+  // WebGL?
+  const gl = (() => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } })();
+  if (!gl || typeof maplibregl === 'undefined') {
+    const n = document.createElement('div'); n.className = 'nowebgl';
+    n.textContent = !gl ? 'Peta 3D tidak bisa ditampilkan di perangkat ini (WebGL tidak tersedia). Di aplikasi, peta diganti pita jalur dan daftar titik.' : 'Pustaka peta tidak termuat. Periksa koneksi internet lalu muat ulang.';
+    document.getElementById('stage').appendChild(n); return;
+  }
+
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const startBearing = (brg(ROUTE[0], SUMMIT) + 200) % 360;
+  const bounds = ROUTE.reduce((b, p) => b.extend(p), new maplibregl.LngLatBounds(ROUTE[0], ROUTE[0]));
+  const map = new maplibregl.Map({
+    container: 'map', style: 'https://tiles.openfreemap.org/styles/liberty', bounds, fitBoundsOptions: { padding: 60 },
+    pitch: 60, bearing: startBearing, maxPitch: 80, attributionControl: { compact: true }
+  });
+  map.keyboard.enable();
+
+  // kontur (opsional)
+  let dem = null;
+  try { if (window.mlcontour) { dem = new mlcontour.DemSource({ url: 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png', encoding: 'terrarium', maxzoom: 13, worker: true }); dem.setupMaplibre(maplibregl); } } catch (e) { dem = null; }
+
+  const zonePoly = () => { const ring = []; for (let a = 0; a <= 360; a += 3) ring.push(dest(SUMMIT, ZONE_KM, a)); return ring; };
+  const sectorPoly = () => { const ring = [SUMMIT]; for (let a = 112.5; a <= 157.5; a += 3) ring.push(dest(SUMMIT, 13, a)); ring.push(SUMMIT); return ring; };
+  const kmPts = []; for (let k = 1; k < TOTAL; k++) kmPts.push({ type: 'Feature', properties: { k }, geometry: { type: 'Point', coordinates: at(k) } });
+  const line = (c) => ({ type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: c } });
+
+  map.on('load', () => {
+    const layers = map.getStyle().layers; const firstSym = (layers.find((l) => l.type === 'symbol') || {}).id;
+    map.addSource('dem', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13, attribution: 'Ketinggian: Terrain Tiles (AWS Open Data, Mapzen)' });
+    map.addSource('hs', { type: 'raster-dem', tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'], encoding: 'terrarium', tileSize: 256, maxzoom: 13 });
+    map.addSource('sat', { type: 'raster', tiles: ['https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg'], tileSize: 256, maxzoom: 14, attribution: '<a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless – s2maps.eu</a> oleh EOX IT Services GmbH (data Copernicus Sentinel 2016)' });
+    map.addLayer({ id: 'sat', type: 'raster', source: 'sat', paint: { 'raster-saturation': -0.05, 'raster-contrast': 0.08 } }, firstSym);
+    map.addLayer({ id: 'hillshade', type: 'hillshade', source: 'hs', paint: { 'hillshade-exaggeration': 0.45, 'hillshade-shadow-color': '#24302A', 'hillshade-highlight-color': '#FFFFFF' } }, firstSym);
+    if (dem) {
+      map.addSource('contours', { type: 'vector', tiles: [dem.contourProtocolUrl({ thresholds: { 11: [200, 1000], 12: [100, 500], 13: [50, 250], 14: [20, 100] }, elevationKey: 'ele', levelKey: 'level', contourLayer: 'contours' })], maxzoom: 15 });
+      map.addLayer({ id: 'contour', type: 'line', source: 'contours', 'source-layer': 'contours', paint: { 'line-color': 'rgba(120,84,40,0.55)', 'line-width': ['match', ['get', 'level'], 1, 1.1, 0.5] }, layout: { visibility: 'none' } }, firstSym);
+      map.addLayer({ id: 'contour-lbl', type: 'symbol', source: 'contours', 'source-layer': 'contours', filter: ['>', ['get', 'level'], 0], paint: { 'text-color': 'rgba(110,74,30,0.9)', 'text-halo-color': 'rgba(255,255,255,0.8)', 'text-halo-width': 1.2 },
+        layout: { visibility: 'none', 'symbol-placement': 'line', 'text-size': 10, 'text-field': ['concat', ['number-format', ['get', 'ele'], {}], ' m'], 'text-font': ['Noto Sans Regular'] } });
+    }
+    map.setTerrain({ source: 'dem', exaggeration: 1.35 });
+    try { map.setSky({ 'sky-color': '#9FB6C8', 'horizon-color': '#DCE3E6', 'fog-color': '#DCE3E6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.25 }); } catch (e) { /* versi lama */ }
+
+    map.addSource('zone', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [zonePoly()] } } });
+    map.addSource('sector', { type: 'geojson', data: { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [sectorPoly()] } } });
+    map.addLayer({ id: 'sector-fill', type: 'fill', source: 'sector', paint: { 'fill-color': '#FF5A4E', 'fill-opacity': 0.1 } });
+    map.addLayer({ id: 'sector-line', type: 'line', source: 'sector', paint: { 'line-color': '#FF8077', 'line-width': 1.5, 'line-dasharray': [3, 2.5] } });
+    map.addLayer({ id: 'zone-fill', type: 'fill', source: 'zone', paint: { 'fill-color': '#FF4B3E', 'fill-opacity': 0.22 } });
+    map.addLayer({ id: 'zone-line', type: 'line', source: 'zone', paint: { 'line-color': '#FF7A70', 'line-width': 2.2 } });
+    map.addSource('trail', { type: 'geojson', data: line(ROUTE) });
+    map.addSource('open', { type: 'geojson', data: line(slice(0, OPEN)) });
+    map.addSource('cut', { type: 'geojson', data: line(CUT != null ? slice(CUT, TOTAL) : []) });
+    map.addSource('kms', { type: 'geojson', data: { type: 'FeatureCollection', features: kmPts } });
+    map.addSource('me', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+    const L = { 'line-join': 'round', 'line-cap': 'round' };
+    map.addLayer({ id: 'trail-case', type: 'line', source: 'trail', layout: L, paint: { 'line-color': 'rgba(10,14,12,0.6)', 'line-width': 8 } });
+    map.addLayer({ id: 'trail-rest', type: 'line', source: 'trail', layout: L, paint: { 'line-color': '#F3F5F1', 'line-width': 3, 'line-dasharray': [2, 2] } });
+    map.addLayer({ id: 'open-glow', type: 'line', source: 'open', layout: L, paint: { 'line-color': '#5FE3D2', 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.7 } });
+    map.addLayer({ id: 'open-line', type: 'line', source: 'open', layout: L, paint: { 'line-color': '#8BEFE2', 'line-width': 4.5 } });
+    map.addLayer({ id: 'cut-glow', type: 'line', source: 'cut', layout: L, paint: { 'line-color': '#FF4B3E', 'line-width': 12, 'line-blur': 8, 'line-opacity': 0.7 } });
+    map.addLayer({ id: 'cut-line', type: 'line', source: 'cut', layout: L, paint: { 'line-color': '#FF5A4E', 'line-width': 4.5 } });
+    map.addLayer({ id: 'kms', type: 'circle', source: 'kms', paint: { 'circle-radius': 3, 'circle-color': '#FFFFFF', 'circle-stroke-color': 'rgba(10,14,12,0.7)', 'circle-stroke-width': 1.5 } });
+    map.addLayer({ id: 'me-halo', type: 'circle', source: 'me', paint: { 'circle-radius': 14, 'circle-color': ['case', ['get', 'z'], 'rgba(255,75,62,0.3)', 'rgba(95,227,210,0.35)'] } });
+    map.addLayer({ id: 'me', type: 'circle', source: 'me', paint: { 'circle-radius': 6, 'circle-color': '#FFFFFF', 'circle-stroke-width': 3, 'circle-stroke-color': ['case', ['get', 'z'], '#FF5A4E', '#0F6B70'] } });
+    setLayer('sat');
+  });
+
+  // ---- pin + kartu
+  const pop = document.getElementById('pop'); let sel = null;
+  POIS.forEach((x) => {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'pj-pin' + (inZ(x.km) ? ' z' : '');
+    el.setAttribute('aria-label', x.name + ', km ' + kmFmt(x.km) + (inZ(x.km) ? ', di dalam zona' : '')); el.setAttribute('aria-pressed', 'false');
+    el.innerHTML = '<span class="dot"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + x.icon + '"/></svg></span><span class="nm"></span>';
+    el.querySelector('.nm').textContent = x.name;
+    el.addEventListener('click', (e) => { e.stopPropagation(); select(sel === x.id ? null : x.id); });
+    x.el = el; x.marker = new maplibregl.Marker({ element: el, anchor: 'center', offset: [0, -18] }).setLngLat(x.p).addTo(map);
+  });
+  function select(id) {
+    sel = id; POIS.forEach((x) => { x.el.classList.toggle('on', x.id === id); x.el.setAttribute('aria-pressed', String(x.id === id)); });
+    const x = POIS.find((q) => q.id === id); pop.hidden = !x; if (!x) return;
+    const W = (k) => Math.max(0, Math.min(200, k / TOTAL * 200));
+    pop.querySelector('.t b').textContent = x.name;
+    const tag = pop.querySelector('.pj-tag'); tag.className = 'pj-tag ' + (inZ(x.km) ? 'in' : 'out'); tag.querySelector('em').textContent = inZ(x.km) ? 'Di dalam zona' : 'Di luar zona';
+    pop.querySelector('[data-f=km]').textContent = 'km ' + kmFmt(x.km);
+    pop.querySelector('[data-f=dec]').textContent = Math.abs(x.km - OPEN) < 0.01 ? 'Batas dibuka' : x.km <= OPEN ? 'Di bagian dibuka' : 'Di luar bagian dibuka';
+    pop.querySelector('[data-f=ow]').setAttribute('width', W(OPEN));
+    pop.querySelector('[data-f=cw]').setAttribute('x', W(CUT)); pop.querySelector('[data-f=cw]').setAttribute('width', 200 - W(CUT));
+    pop.querySelector('[data-f=mx]').setAttribute('cx', Math.max(6, Math.min(194, W(x.km))));
+    placePop();
+  }
+  function placePop() {
+    if (!sel) return; const x = POIS.find((q) => q.id === sel); const pt = map.project(x.p); const w = map.getContainer().clientWidth, h = map.getContainer().clientHeight;
+    const left = pt.x > w * 0.55; pop.classList.toggle('l', left); pop.classList.toggle('r', !left);
+    pop.style.left = (left ? pt.x - 26 : pt.x + 26) + 'px'; pop.style.top = Math.max(8, Math.min(h - 190, pt.y - 60)) + 'px';
+  }
+  pop.querySelector('.x').addEventListener('click', () => select(null));
+  map.on('move', () => { placePop(); document.getElementById('needle').style.transform = 'rotate(' + (-map.getBearing()) + 'deg)';
+    POIS.forEach((x) => { const pt = map.project(x.p); x.el.classList.toggle('flip', pt.x > map.getContainer().clientWidth * 0.64); }); });
+
+  // ---- mode + jenis peta
+  function setLayer(k) {
+    document.querySelectorAll('#lyrmenu button').forEach((b) => b.setAttribute('aria-checked', String(b.dataset.l === k)));
+    document.getElementById('lyr').setAttribute('aria-label', 'Lapisan peta: ' + (k === 'sat' ? 'Satelit' : 'Topo'));
+    if (!map.getLayer('sat')) return;
+    map.setLayoutProperty('sat', 'visibility', k === 'sat' ? 'visible' : 'none');
+    map.setPaintProperty('hillshade', 'hillshade-exaggeration', k === 'sat' ? 0.15 : 0.5);
+    ['contour', 'contour-lbl'].forEach((id) => { if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', k === 'topo' ? 'visible' : 'none'); });
+  }
+  const lyr = document.getElementById('lyr'), lyrMenu = document.getElementById('lyrmenu');
+  const menu = (open) => { lyrMenu.hidden = !open; lyr.setAttribute('aria-expanded', String(open)); if (open) lyrMenu.querySelector('[aria-checked="true"]').focus(); };
+  lyr.addEventListener('click', (e) => { e.stopPropagation(); menu(lyrMenu.hidden); });
+  lyrMenu.querySelectorAll('button').forEach((b) => b.addEventListener('click', () => { setLayer(b.dataset.l); menu(false); lyr.focus(); }));
+  document.addEventListener('click', (e) => { if (!lyrMenu.hidden && !lyrMenu.contains(e.target)) menu(false); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !lyrMenu.hidden) { menu(false); lyr.focus(); } });
+  let mode3d = true; const modeBtn = document.getElementById('mode');
+  modeBtn.addEventListener('click', () => {
+    mode3d = !mode3d; stopFly(); modeBtn.textContent = mode3d ? '3D' : '2D'; modeBtn.classList.toggle('on', mode3d); modeBtn.setAttribute('aria-pressed', String(mode3d));
+    modeBtn.setAttribute('aria-label', mode3d ? 'Tampilan 3D aktif, ketuk untuk 2D' : 'Tampilan 2D aktif, ketuk untuk 3D');
+    document.getElementById('fly').hidden = !mode3d;
+    map.easeTo({ pitch: mode3d ? 60 : 0, bearing: mode3d ? startBearing : 0, duration: reduced ? 0 : 900 });
+  });
+  document.querySelectorAll('.pj-ctl button[data-a]').forEach((b) => b.addEventListener('click', () => {
+    stopFly(); const a = b.dataset.a, dur = reduced ? 0 : 400;
+    if (a === 'in') map.zoomIn({ duration: dur }); else if (a === 'out') map.zoomOut({ duration: dur });
+    else if (a === 'rot') map.rotateTo(map.getBearing() + 45, { duration: dur });
+    else if (a === 'reset') { select(null); map.fitBounds(bounds, { padding: 60, pitch: map.getPitch() > 5 ? 60 : 0, bearing: map.getPitch() > 5 ? startBearing : 0, duration: reduced ? 0 : 900 }); }
+  }));
+
+  // ---- Telusuri jalur
+  const flyBtn = document.getElementById('fly'); let raf = 0, last = 0, ms = 0, brgS = null, lastK = -1;
+  function stopFly() { if (!raf) return; cancelAnimationFrame(raf); raf = 0; flyBtn.setAttribute('aria-pressed', 'false'); flyBtn.querySelector('span').textContent = 'Telusuri jalur'; flyBtn.querySelector('path').setAttribute('d', 'M7 4v16l13-8z'); restChip(); if (map.getSource('me')) map.getSource('me').setData({ type: 'FeatureCollection', features: [] }); }
+  function step(ts) {
+    const dt = last ? Math.min(50, ts - last) : 0; last = ts;
+    if (map.areTilesLoaded()) ms += dt; // waktu hanya maju saat tile sudah termuat
+    const p = Math.min(1, ms / (reduced ? 1 : 45000)); const km = p * TOTAL;
+    const here = at(km), ahead = at(Math.min(TOTAL, km + 0.9)); const b = brg(here, km < TOTAL - 0.05 ? ahead : SUMMIT);
+    if (![b, here[0], here[1]].every(Number.isFinite)) { raf = requestAnimationFrame(step); return; }
+    if (brgS == null) brgS = b; const dB = ((b - brgS + 540) % 360) - 180; brgS = (brgS + dB * 0.04 + 360) % 360;
+    map.jumpTo({ center: here, bearing: brgS, pitch: 62, zoom: 13.4 });
+    const z = inZ(km);
+    if (Math.abs(km - lastK) > 0.02) { lastK = km;
+      map.getSource('me').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', properties: { z }, geometry: { type: 'Point', coordinates: here } }] });
+      chip.classList.add('fly'); setChip('km ' + kmFmt(km) + ' · ' + (z ? 'di dalam zona rekomendasi' : 'di luar zona rekomendasi'), z ? 'in' : ''); }
+    if (p < 1) raf = requestAnimationFrame(step); else { raf = -1; setTimeout(stopFly, 1500); }
+  }
+  flyBtn.addEventListener('click', () => {
+    if (raf) { stopFly(); map.fitBounds(bounds, { padding: 60, pitch: 60, bearing: startBearing, duration: reduced ? 0 : 1200 }); return; }
+    select(null); last = 0; ms = 0; brgS = null; lastK = -1; flyBtn.setAttribute('aria-pressed', 'true'); flyBtn.querySelector('span').textContent = 'Hentikan'; flyBtn.querySelector('path').setAttribute('d', 'M6 6h12v12H6z');
+    map.flyTo({ center: ROUTE[0], zoom: 13.4, pitch: 62, bearing: brg(ROUTE[0], at(0.9)), duration: reduced ? 0 : 1800, essential: true });
+    map.once('idle', () => { if (flyBtn.getAttribute('aria-pressed') === 'true' && !raf) raf = requestAnimationFrame(step); });
+  });
+  ['mousedown', 'touchstart', 'wheel'].forEach((ev) => map.getCanvas().addEventListener(ev, () => { if (raf > 0) stopFly(); }, { passive: true }));
+})();
+</script>
+</body>
+</html>

@@ -70,6 +70,8 @@
   --font-head: var(--font-archivo-narrow), "Arial Narrow", sans-serif;
   --font-body: var(--font-archivo), system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-ibm-plex-mono), ui-monospace, monospace;
+  --display: var(--font-head);
+  --body: var(--font-body);
 
   /* Type Scale */
   --text-display-desktop: 44px;

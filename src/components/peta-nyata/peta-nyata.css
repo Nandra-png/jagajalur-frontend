@@ -1,0 +1,8 @@
+/* Tambahan untuk peta nyata. Impor sekali di app/layout.tsx SETELAH peta.css. */
+.pjn-stage{container-type:inline-size}
+.pjn-map{width:100%;aspect-ratio:16/10;min-height:420px}
+@container (max-width:520px){.pjn-map{aspect-ratio:3/4}}
+.pjn-stage .pj-pin.maplibregl-marker{left:0;top:0;margin:0}
+.pjn-stage .pj-pop{z-index:3}
+.pjn-stage .maplibregl-ctrl-attrib{font-size:11px}
+.pjn-stage .pj-ctl{bottom:44px}

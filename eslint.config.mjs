@@ -12,7 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
-    "public/maplibre-gl-worker.js",
+    "src/components/peta/peta-engine.js",
+    "src/components/peta-nyata/PetaNyata.tsx",
   ]),
 ]);
 
