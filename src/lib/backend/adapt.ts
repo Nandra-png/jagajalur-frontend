@@ -766,10 +766,10 @@ export function toKartuData(card: TripCardPayload, dataAtIso: string): KartuData
     levelLabel: card.levelLabel,
     decisionType: card.decisionType,
     decisionText: card.decisionText,
-    openUntilKm: card.strip.openKm,
-    trailKm: card.strip.totalKm,
+    openUntilKm: card.strip?.openKm ?? null,
+    trailKm: card.strip?.totalKm ?? 0,
     zone:
-      card.strip.zoneStartKm !== null && card.strip.zoneEndKm !== null
+      card.strip?.zoneStartKm != null && card.strip?.zoneEndKm != null
         ? { fromKm: card.strip.zoneStartKm, toKm: card.strip.zoneEndKm }
         : null,
     pois: [],

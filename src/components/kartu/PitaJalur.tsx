@@ -12,14 +12,18 @@ type Props = {
 const pct = (v: number, total: number) => Math.max(0, Math.min(100, (v / total) * 100));
 
 export function PitaJalur({ trailKm, openUntilKm, zone, pois }: Props) {
+  // A card that a client refresh merges in can arrive without pois, or without a
+  // trail length. Neither should take the whole card down.
+  const total = typeof trailKm === 'number' && Number.isFinite(trailKm) ? trailKm : 0;
+  const points = Array.isArray(pois) ? pois : [];
   const aria =
-    `Jalur ${km(trailKm)} km. ` +
+    `Jalur ${km(total)} km. ` +
     (openUntilKm != null ? `Dibuka sampai km ${km(openUntilKm)}. ` : 'Tidak ada bagian dibuka. ') +
     (zone ? `Zona km ${km(zone.fromKm)} sampai ${km(zone.toKm)}.` : 'Tanpa zona berjarak.');
 
   const { ticks, hasSecondRow } = layoutStripTicks({
-    pois: pois.map((p, idx) => ({ id: `${idx}-${p.name}`, name: p.name, km: p.km })),
-    totalKm: trailKm,
+    pois: points.map((p, idx) => ({ id: `${idx}-${p.name}`, name: p.name, km: p.km })),
+    totalKm: total,
     openKm: openUntilKm,
     zoneStartKm: zone ? zone.fromKm : null,
     stripWidthPx: 300,
@@ -32,11 +36,11 @@ export function PitaJalur({ trailKm, openUntilKm, zone, pois }: Props) {
       <div className={styles.rail}>
         <span className={styles.trail} />
         {openUntilKm != null && (
-          <span className={styles.open} style={{ width: `${pct(openUntilKm, trailKm)}%` }} />
+          <span className={styles.open} style={{ width: `${pct(openUntilKm, total)}%` }} />
         )}
         {zone && (
           <span className={styles.zone}
-            style={{ left: `${pct(zone.fromKm, trailKm)}%`, width: `${pct(zone.toKm - zone.fromKm, trailKm)}%` }} />
+            style={{ left: `${pct(zone.fromKm, total)}%`, width: `${pct(zone.toKm - zone.fromKm, total)}%` }} />
         )}
         {ticks.map((t) => (
           <span key={t.id}
@@ -44,7 +48,7 @@ export function PitaJalur({ trailKm, openUntilKm, zone, pois }: Props) {
             style={{ left: `${t.leftPct}%` }} />
         ))}
         {openUntilKm != null && (
-          <span className={styles.end} style={{ left: `${pct(openUntilKm, trailKm)}%` }} title="Batas dibuka" />
+          <span className={styles.end} style={{ left: `${pct(openUntilKm, total)}%` }} title="Batas dibuka" />
         )}
       </div>
       <div className={`${styles.axis} ${hasSecondRow ? styles.axisTwo : ''}`}>

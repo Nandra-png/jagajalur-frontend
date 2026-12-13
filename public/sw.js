@@ -9,7 +9,7 @@
  * answers only when the network fails.
  */
 
-const CACHE_VERSION = "jagajalur-v4";
+const CACHE_VERSION = "jagajalur-v5";
 const SHELL_CACHE = `${CACHE_VERSION}-shell`;
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 const CARD_CACHE = "jagajalur-cards";
@@ -55,6 +55,8 @@ const MAP_TILE_HOSTS = new Set([
   "tiles.maps.eox.at",
 ]);
 
+const OFFLINE_PAGE_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mode Offline · JagaJalur</title><style>body{font-family:system-ui,sans-serif;background:#EDF1EE;color:#1C2A33;margin:0;padding:24px;line-height:1.55}.box{max-width:460px;margin:24px auto;background:#fff;border:2px solid #1C2A33;border-radius:14px;padding:20px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}</style></head><body><div class="box"><h1>MODE OFFLINE</h1><p>Halaman ini belum tersimpan di perangkat dan server tidak terjangkau.</p><p>Sambungkan internet lalu muat ulang.</p></div></body></html>`;
+
 const OFFLINE_HTML = `<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Mode Offline · JagaJalur</title><style>body{font-family:system-ui,sans-serif;background:#EDF1EE;color:#1C2A33;margin:0;padding:24px;line-height:1.55}.box{max-width:460px;margin:24px auto;background:#fff;border:2px solid #1C2A33;border-radius:14px;padding:20px}h1{margin:0 0 8px;font-size:24px}p{margin:8px 0}</style></head><body><div class="box"><h1>MODE OFFLINE</h1><p>Kartu ini belum pernah dibuka saat perangkat terhubung sinyal.</p><p>Buka kembali halaman kartu saat sinyal tersedia agar tersimpan di perangkat.</p></div></body></html>`;
 
 self.addEventListener("fetch", (event) => {
@@ -85,6 +87,31 @@ self.addEventListener("fetch", (event) => {
           return response;
         })
         .catch(() => caches.match(request))
+    );
+    return;
+  }
+
+  // Every other page navigation must still be handled. Without a branch here the
+  // service worker answers nothing and the browser shows its own "This page couldn't
+  // load", even though the server is fine. Network-first, cached shell as fallback.
+  if (request.mode === "navigate") {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(SHELL_CACHE).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(async () => {
+          const cached = await caches.match(request);
+          if (cached) return cached;
+          return new Response(OFFLINE_PAGE_HTML, {
+            status: 503,
+            headers: { "Content-Type": "text/html; charset=utf-8" },
+          });
+        })
     );
     return;
   }

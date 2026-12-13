@@ -118,6 +118,8 @@ export interface CardApiResponse {
   needs_recheck: boolean;
   latest_decision_text: string | null;
   latest_var_number: string;
+  /** When the card was issued. The API sends it; the screen prints it as "data per". */
+  issued_at?: string;
 }
 
 export interface AlertTargetStatus {

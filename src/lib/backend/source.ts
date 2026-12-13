@@ -392,6 +392,7 @@ export async function getCardByCode(
     needs_recheck: Boolean(res.data.newer_available),
     latest_decision_text: null,
     latest_var_number: latestVar,
+    issued_at: res.data.issued_at,
   };
 }
 
@@ -401,7 +402,9 @@ export async function getKartuDataByCode(
   const res = await getCardByCode(code);
   if (!res) return null;
   return {
-    ...toKartuData(res.card, new Date().toISOString()),
+    // A card is a frozen record: the time it shows is the time it was issued, not the
+    // moment this page happened to render.
+    ...toKartuData(res.card, res.issued_at ?? new Date().toISOString()),
     newer_available: res.newer_available,
     newer_text: res.latest_decision_text ?? undefined,
     needs_check: res.needs_recheck,
