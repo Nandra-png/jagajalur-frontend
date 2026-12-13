@@ -64,7 +64,7 @@ export function AckClient({
             Kode konfirmasi <span className="mono">{code.toUpperCase()}</span>{" "}
             tidak terdaftar atau tidak memiliki pesan darurat aktif.
           </p>
-          <Link href="/papan/SMR" className={styles.boardLink}>
+          <Link href="/papan" className={styles.boardLink}>
             Kembali ke papan
           </Link>
         </Card>

@@ -21,7 +21,7 @@ export default function NotFoundPage() {
           Tautan yang Anda buka tidak tersedia atau kode gerbang/kartu tidak
           terdaftar.
         </p>
-        <Link href="/papan/SMR">Buka Papan Gerbang</Link>
+        <Link href="/papan">Buka Papan Gerbang</Link>
       </Card>
     </AppShell>
   );

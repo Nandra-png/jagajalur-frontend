@@ -54,14 +54,14 @@ export function LoginForm({
 
       // Only allow known in-app prefixes: "/\evil.com" and "/%09/evil.com"
       // both pass a naive startsWith("/") check.
-      const ALLOWED_PREFIXES = ["/papan/", "/rombongan/", "/k/", "/a/", "/kartu", "/dampak"];
+      const ALLOWED_PREFIXES = ["/papan", "/rombongan/", "/k/", "/a/", "/kartu", "/dampak"];
       const safeNext =
         nextPath.startsWith("/") &&
         !nextPath.startsWith("//") &&
         !nextPath.startsWith("/\\") &&
         ALLOWED_PREFIXES.some((p) => nextPath === p || nextPath.startsWith(p))
           ? nextPath
-          : "/papan/SMR";
+          : "/papan";
       router.push(safeNext);
       router.refresh();
     } catch {

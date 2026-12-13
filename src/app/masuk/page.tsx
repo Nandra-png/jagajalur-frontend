@@ -26,7 +26,7 @@ async function LoginContent({
       <LoginForm
         gateCount={gates.length}
         pendingCount={pendingCount}
-        nextPath={nextRaw ?? "/papan/SMR"}
+        nextPath={nextRaw ?? "/papan"}
       />
     </AppShell>
   );
