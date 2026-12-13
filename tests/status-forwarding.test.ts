@@ -152,3 +152,63 @@ describe("registerTrip forwards the API status", () => {
     if (!result.ok) expect(result.status).toBe(429);
   });
 });
+
+describe("adaptActiveAlert", () => {
+  const board = (alerts: unknown[]) =>
+    ({
+      gate: {
+        id: 1,
+        name: "Gerbang uji utara",
+        short_name: "Ranupani",
+        volcano_code: "SMR",
+        level: 3,
+        level_label: "Level III (Siaga)",
+        is_stale: true,
+        data_fetched_at: "2026-12-10T12:00:00Z",
+        emergency_contact: "0334-000-001",
+      },
+      rekomendasi: {
+        id: 1,
+        text: "1. Masyarakat tidak beraktivitas di radius 5 km.",
+        noticenumber: "202612101200",
+        tanggal: "2026-12-10",
+        punya_jarak: true,
+      },
+      zona: null,
+      potongan: [],
+      jalur: null,
+      poi: [],
+      keputusan: null,
+      perlu_diperiksa: true,
+      rombongan_aktif: [],
+      alert_belum_konfirmasi: alerts,
+      data_time: [],
+      atribusi: "Sumber: MAGMA Indonesia, PVMBG",
+    }) as never;
+
+  it("turns an unconfirmed alert into the banner, with the code to confirm it", async () => {
+    const { adaptActiveAlert } = await import("@/lib/backend/adapt");
+    const alert = adaptActiveAlert(
+      board([
+        {
+          id: 7,
+          severity: "darurat",
+          created_at: "2026-12-13T15:00:00Z",
+          simulated: true,
+          ack_code: "CzYVIWSqPM",
+        },
+      ])
+    );
+
+    expect(alert).not.toBeNull();
+    expect(alert?.code).toBe("CzYVIWSqPM");
+    expect(alert?.acked).toBe(false);
+    expect(alert?.isSimulated).toBe(true);
+    expect(alert?.headline).toContain("simulasi");
+  });
+
+  it("shows nothing when there is no alert to confirm", async () => {
+    const { adaptActiveAlert } = await import("@/lib/backend/adapt");
+    expect(adaptActiveAlert(board([]))).toBeNull();
+  });
+});
