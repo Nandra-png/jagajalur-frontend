@@ -33,12 +33,22 @@ import type {
 export interface WireGate {
   id: number;
   name: string;
+  short_name?: string | null;
   volcano_code: string;
   level: number;
   level_label: string;
   is_stale: boolean;
   stale_after: string | null;
   data_fetched_at: string | null;
+  emergency_contact?: string | null;
+  gate_point?: [number, number] | null;
+  volcano?: {
+    name?: string | null;
+    province?: string | null;
+    regency?: string | null;
+    elevation_m?: number | null;
+    point?: [number, number] | null;
+  } | null;
 }
 
 export interface WireReco {
@@ -107,9 +117,13 @@ export interface WireGateBoard {
 export interface WireGateSummary {
   id: number;
   name: string;
+  short_name?: string | null;
   volcano_code: string;
   volcano_name: string;
   province: string | null;
+  regency?: string | null;
+  elevation_m?: number | null;
+  emergency_contact?: string | null;
   level: number;
   level_label: string;
   is_stale: boolean;
@@ -121,8 +135,13 @@ export interface WireGateSummary {
 /** Card content as stored in trip_card.content by the API. */
 export interface WireCardContent {
   gerbang?: string;
+  gerbang_singkat?: string | null;
   gunung?: string;
+  gunung_nama?: string | null;
+  elevasi_m?: number | null;
+  provinsi?: string | null;
   status_label?: string;
+  kontak_darurat?: string | null;
   rekomendasi?: { text?: string; noticenumber?: string; tanggal?: string };
   keputusan?: DecisionType;
   buka_sampai?: string | null;
@@ -493,20 +512,23 @@ export function adaptBoard(
     gates: options.gates ?? [],
     gate: {
       id: String(wire.gate.id),
-      shortName: wire.gate.name,
-      volcanoName: wire.gate.volcano_code,
+      shortName: wire.gate.short_name ?? wire.gate.name,
+      volcanoName: wire.gate.volcano?.name ?? wire.gate.volcano_code,
       gateName: wire.gate.name,
-      gateShort: wire.gate.name,
-      // The gate table stores no province or contact number yet.
-      province: "",
-      emergencyContact: "",
+      gateShort: wire.gate.short_name ?? wire.gate.name,
+      province: wire.gate.volcano?.province ?? "",
+      emergencyContact: wire.gate.emergency_contact ?? "",
       level,
       levelLabel: wire.gate.level_label || OFFICIAL_LEVEL_LABELS[level],
       levelSimulated: false,
       hasTrail,
       isSample: false,
       totalKm,
-      summit: pois.length > 0 ? pois[pois.length - 1].coords : null,
+      // Prefer the volcano's own point: the trail's last vertex is the end of the
+      // drawn line, which is not always the summit the zone is measured from.
+      summit:
+        wire.gate.volcano?.point ??
+        (pois.length > 0 ? pois[pois.length - 1].coords : null),
       trailCoords: pois.map((p) => p.coords),
       pois,
     },
@@ -545,10 +567,10 @@ export function adaptGateSummaries(rows: WireGateSummary[]): GateSummary[] {
     const level = levelOf(g.level);
     return {
       id: String(g.id),
-      shortName: g.volcano_name,
+      shortName: g.short_name ?? g.volcano_name,
       volcanoName: g.volcano_name,
       gateName: g.name,
-      gateShort: g.name,
+      gateShort: g.short_name ?? g.name,
       province: g.province ?? "",
       level,
       levelLabel: g.level_label || OFFICIAL_LEVEL_LABELS[level],
@@ -586,8 +608,8 @@ export function adaptCard(
   return {
     code,
     gateId: "",
-    gateName: content.gerbang ?? "",
-    volcanoName: content.gunung ?? "",
+    gateName: content.gerbang_singkat ?? content.gerbang ?? "",
+    volcanoName: content.gunung_nama ?? content.gunung ?? "",
     bookingCode: content.rombongan?.booking_ref ?? "",
     size: Number(content.rombongan?.jumlah ?? 0),
     startDate: content.rombongan?.mulai ?? "",
@@ -605,7 +627,7 @@ export function adaptCard(
     varNumber: reco.noticenumber ?? "-",
     recommendationLines: lines,
     isSimulated: false,
-    emergencyContact: "",
+    emergencyContact: content.kontak_darurat ?? "",
     dataTimeWib: jamWib(decisionAtIso),
     createdAtWib: jamWib(decisionAtIso),
     contentHash,
